@@ -111,3 +111,7 @@ Workspace data, logs and configuration are local; there is no built-in AI API or
 ## Performance settings (v0.9 preview)
 
 Open Performance settings under Analysis Engines. Choose Eco, Balanced, Performance, or Custom. CPU and heap settings apply to the one-click Ghidra pass; they are not hard CPU affinity or total-memory limits. The application budgets for available RAM. The parallel scheduler runs independent REA inspections concurrently. Optional related DLL deep analysis requires authorization and may increase total runtime. Completed root inspections and native inventory results are cached locally against content hashes and engine identity; disable caching for a fresh run. Dependency, resource and related-binary scans still run again. Cache entries and raw inventories may contain sensitive content: keep the workspace private. Remove the native-cache and inspection-cache folders only while ReverseForge is closed to reclaim space. Older analysis logs are not automatically imported into the cache.
+
+## Updates and portable use (v0.9.1)
+
+Use Help > Check for updates for a manual check. Help > Update check preference enables or disables automatic startup checks. The checker contacts the official GitHub release API only and never installs updates automatically. Portable ZIP users should extract all files and run Launch-Portable.cmd; analysis engines still need separate setup.

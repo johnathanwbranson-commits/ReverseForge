@@ -10,6 +10,8 @@ import evidence_pack as EP
 import feature_evidence as FE
 import oneclick as OC
 import performance as P
+import update_check as U
+import webbrowser
 
 BG="#0b1220"; PANEL="#121e2f"; CARD="#19283c"; INK="#e3edf8"; MUTED="#90a6bc"; ACC="#4cc9d8"; GREEN="#7ce1ad"; WARN="#f4c47e"
 FONT="Segoe UI"; MONO="Consolas"
@@ -33,10 +35,55 @@ class Forge(tk.Tk):
         self.style.configure("TScrollbar",background=CARD,troughcolor=PANEL,bordercolor=PANEL,arrowcolor=MUTED)
         self.style.configure("Horizontal.TProgressbar",background=ACC,troughcolor=PANEL,bordercolor=PANEL)
         self.build()
+        menu=tk.Menu(self);help_menu=tk.Menu(menu,tearoff=False)
+        help_menu.add_command(label='Check for updates',command=lambda:self.check_updates(True))
+        help_menu.add_command(label='Update check preference',command=self.update_preferences)
+        help_menu.add_command(label='Dependency setup',command=self.dependency_setup)
+        help_menu.add_command(label='Project website',command=lambda:webbrowser.open('https://johnathanwbranson-commits.github.io/ReverseForge/'))
+        menu.add_cascade(label='Help',menu=help_menu);self.config(menu=menu)
         self.after(80,self.poll)
         self.after(500,self.live_tick)
         self.bind("<Control-o>",lambda _:self.open_file()); self.bind("<Control-s>",lambda _:self.report())
         self.protocol("WM_DELETE_WINDOW",self.close)
+        self.update_pref=E.WORK/"update-preference.json"
+        self.update_result=queue.Queue()
+        self.update_running=False
+        if "--smoke" not in sys.argv:
+            self.after(1200,self.offer_update_check)
+        self.after(250,self.poll_update_check)
+
+    def update_preferences(self):
+        enabled=messagebox.askyesno("Update checks","Allow ReverseForge to check the public GitHub release API at startup? No analyzed files or reports are sent. You can always check manually.")
+        self.update_pref.write_text(json.dumps({"enabled":enabled}),encoding="utf-8")
+        if enabled:self.check_updates(False)
+
+    def offer_update_check(self):
+        try:enabled=json.loads(self.update_pref.read_text(encoding="utf-8")).get("enabled",False)
+        except (OSError,ValueError):enabled=False
+        if enabled:self.check_updates(False)
+
+    def check_updates(self,manual=False):
+        if self.update_running:
+            if manual:messagebox.showinfo("Updates","An update check is already running.")
+            return
+        self.update_running=True
+        def worker():
+            try:self.update_result.put((manual,U.check(E.VERSION),None))
+            except Exception as ex:self.update_result.put((manual,None,str(ex)))
+        threading.Thread(target=worker,daemon=True).start()
+
+    def poll_update_check(self):
+        try:manual,result,error=self.update_result.get_nowait()
+        except queue.Empty:pass
+        else:
+            self.update_running=False
+            if error:
+                if manual:messagebox.showwarning("Update check","Could not check for updates: "+error)
+            elif result["newer"]:
+                if messagebox.askyesno("ReverseForge update",f'{result["latest"]} is available. Open the official GitHub release page?'):
+                    webbrowser.open(U.RELEASES)
+            elif manual:messagebox.showinfo("Update check",f'You are using {E.VERSION}. Latest stable release: {result["latest"]}.')
+        self.after(250,self.poll_update_check)
 
     def label(self,parent,text,size=10,color=INK,bg=None,bold=False):
         return tk.Label(parent,text=text,bg=bg or parent.cget("bg"),fg=color,font=(FONT,size,"bold" if bold else "normal"),anchor="w")

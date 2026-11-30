@@ -1,5 +1,5 @@
 #define AppName "ReverseForge"
-#define AppVersion "0.9.0"
+#define AppVersion "0.9.1"
 [Setup]
 AppId={{D3944EBC-A17D-4E97-A61B-8457798B6722}
 AppName={#AppName}
@@ -13,7 +13,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 OutputDir=release
-OutputBaseFilename=ReverseForge-Setup-0.9.0-x64
+OutputBaseFilename=ReverseForge-Setup-0.9.1-x64
 SetupIconFile=reverseforge.ico
 UninstallDisplayIcon={app}\ReverseForge.exe
 Compression=lzma2

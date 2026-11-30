@@ -22,7 +22,7 @@ ReverseForge is a frontend and orchestration layer, not a replacement for REA or
 
 ## Download
 
-[**Download ReverseForge v0.9.0 for Windows x64**](https://github.com/johnathanwbranson-commits/ReverseForge/releases/download/v0.9.0/ReverseForge-Setup-0.9.0-x64.exe)
+[**Download ReverseForge for Windows x64**](https://github.com/johnathanwbranson-commits/ReverseForge/releases/latest)
 
 [Latest release](https://github.com/johnathanwbranson-commits/ReverseForge/releases/latest) | [User manual](USER_MANUAL.md) | [Installation guide](INSTALL.md) | [Changelog](CHANGELOG.md)
 

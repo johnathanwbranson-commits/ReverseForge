@@ -33,5 +33,5 @@ def main():
     iscc=next((p for p in candidates if p.is_file()),None)
     if not iscc:raise RuntimeError("Install Inno Setup 6")
     run(iscc,"ReverseForge.iss")
-    print("Installer built:",ROOT/"release/ReverseForge-Setup-0.9.0-x64.exe")
+    print("Installer built:",ROOT/"release/ReverseForge-Setup-0.9.1-x64.exe")
 if __name__=="__main__":main()

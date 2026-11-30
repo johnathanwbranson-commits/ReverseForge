@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 import monitor as M
-VERSION = "0.9.0"
+VERSION = "0.9.1"
 ROOT = Path(__file__).resolve().parent
 def configured(key, default):
     return Path(os.environ.get(key) or default).expanduser()

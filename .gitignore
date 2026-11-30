@@ -39,3 +39,5 @@ demo_capture.py
 capture_assets.ps1
 capture_assets.py
 build_website.py
+integrate_update.py
+package_portable.py

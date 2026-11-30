@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.1 - Accessibility update
+
+- Manual and opt-in startup update checks.
+- Portable Windows ZIP and local workspace launcher.
+- Website and seven workflow tutorials.
+
+
 ## v0.9.0 — Performance Update
 
 - Hardware detection and Eco/Balanced/Performance/Custom budgets, Ghidra CPU/heap settings and configurable native session timeout.
