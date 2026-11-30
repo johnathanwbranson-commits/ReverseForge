@@ -97,6 +97,7 @@ class Forge(tk.Tk):
         self.button(left,"Frida  •  Local processes",self.frida_processes,job=True)
         self.button(left,"Frida  •  Runtime version",self.frida,job=True)
         self.button(left,"Toolchain diagnostics",self.diagnostics,job=True)
+        self.button(left,"Dependency setup",self.dependency_setup,job=True)
         self.label(left,"Static inspection by default",9,GREEN).pack(fill="x",pady=(12,0))
         center=tk.Frame(main,bg=BG);center.pack(side="left",fill="both",expand=True)
         cards=tk.Frame(center,bg=BG);cards.pack(fill="x",pady=(0,9))
@@ -372,6 +373,13 @@ class Forge(tk.Tk):
         self.task("Frida local process inventory","Tools",lambda:E.run_tool([E.FRIDA.with_name("frida-ps.exe")],E.job_dir("frida-processes"),60))
     def show_tools(self):
         self.set_text("Tools","\n".join(f"{name:18} {'FOUND' if ok else 'NOT FOUND'}" for name,ok in E.tool_inventory().items())+"\n\nBinwalk runs through Ubuntu WSL.\nUse Toolchain diagnostics to check REA provider readiness.",False)
+    def dependency_setup(self):
+        try:
+            if getattr(sys,"frozen",False):
+                os.startfile(Path(sys.executable).parent/"DependencySetup/DependencySetup.exe")
+            else:
+                subprocess.Popen([sys.executable,str(E.ROOT/"setup_dependencies.py")],creationflags=subprocess.CREATE_NEW_CONSOLE)
+        except OSError as ex:messagebox.showerror("Dependency setup",str(ex))
     def diagnostics(self):
         self.task("REA provider diagnostics","Tools",lambda:E.run_tool(E.rea_cmd("doctor",extra=("--provider","ghidra","--provider","jadx","--client","codex","--skill")),E.job_dir("doctor"),120))
     def dependencies(self):
@@ -496,10 +504,14 @@ class Forge(tk.Tk):
         self.destroy()
 
 if __name__=="__main__":
+    if getattr(sys,"frozen",False):
+        import ctypes;ctypes.windll.kernel32.SetDllDirectoryW(None)
     app=Forge()
     if "--smoke" in sys.argv:
         app.update_idletasks()
-        print("GUI created:",app.winfo_width(),app.winfo_height(),flush=True)
+        if sys.stdout:print("GUI created:",app.winfo_width(),app.winfo_height(),flush=True)
+        if "--smoke-log" in sys.argv:
+            Path(sys.argv[sys.argv.index("--smoke-log")+1]).write_text(f"GUI created: {app.winfo_width()} {app.winfo_height()}; version {E.VERSION}; workspace {E.WORK}",encoding="utf-8")
         app.after(300,app.destroy)
     elif len(sys.argv)>1:
         p=Path(sys.argv[1])

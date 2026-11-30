@@ -17,3 +17,10 @@ __pycache__/
 *.gcode
 *development-handoff*.txt
 prepare_portable.py
+
+build/
+dist/
+release/
+third-party-notices/
+*.spec
+prepare_release.py

@@ -1,6 +1,6 @@
 # ReverseForge User Manual
 
-Version 0.6.0 | Windows desktop | Preview release
+Version 0.7.0 | Windows desktop | Preview release
 
 ## 1. Introduction
 
@@ -9,6 +9,8 @@ ReverseForge is a local binary and firmware investigation workbench. It combines
 ReverseForge is not a source-code recovery guarantee, malware sandbox, exploit scanner, or automatic application-cloning system. Static observations do not prove runtime behavior. Opening a target in ReverseForge does not execute it; external parsers still process potentially hostile input. Use an isolated environment for untrusted artifacts. Do not use the program to bypass licensing, access controls or other protections.
 
 ## 2. Installation and initial setup
+
+For the packaged Windows edition, run the installer from GitHub Releases. The setup wizard installs the application and offers Dependency Setup. Choose REA only, the desktop engine suite, or the full suite including WSL/Binwalk. Restart the app after configuration. The installed app stores investigations under %LOCALAPPDATA%/ReverseForge/workspace; uninstalling the app does not intentionally remove those files. The instructions below apply to source installations.
 
 See [INSTALL.md](INSTALL.md) for the supported Windows environment, Python installation, optional engines, environment-variable settings and launch commands. External engines are separate downloads governed by their own licenses. The source repository does not bundle them.
 

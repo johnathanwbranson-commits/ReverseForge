@@ -1,10 +1,10 @@
 """ReverseForge local inspection backend. Never executes a selected artifact."""
-import shutil, collections, hashlib, json, math, os, pathlib, re, subprocess, tempfile, time, zipfile
+import sys, shutil, collections, hashlib, json, math, os, pathlib, re, subprocess, tempfile, time, zipfile
 from datetime import datetime
 from pathlib import Path
 
 import monitor as M
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 ROOT = Path(__file__).resolve().parent
 def configured(key, default):
     return Path(os.environ.get(key) or default).expanduser()
@@ -29,8 +29,8 @@ if not JAVA.exists():
 JADX_MCP = configured("REA_JADX_MCP_JAR", TOOLS / "jadx-headless-mcp-0.7.1-all.jar")
 WSL_DISTRO = os.environ.get("REVERSEFORGE_WSL_DISTRO") or "Ubuntu"
 BINWALK = os.environ.get("REVERSEFORGE_BINWALK") or "/usr/local/bin/binwalk"
-WORK = configured("REVERSEFORGE_WORKSPACE", ROOT / "workspace")
-WORK.mkdir(exist_ok=True)
+WORK = configured("REVERSEFORGE_WORKSPACE", Path(os.environ["LOCALAPPDATA"]) / "ReverseForge/workspace" if getattr(sys,"frozen",False) else ROOT / "workspace")
+WORK.mkdir(parents=True,exist_ok=True)
 MAX_PREVIEW = 1024 * 1024
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -130,7 +130,7 @@ def compare_files(a,b):
     return "\n".join([f"LEFT   {a}",f"RIGHT  {b}",f"Different byte positions: {changed:,}",
          f"First difference: {hex(first) if first is not None else 'None'}",
          "Offset comparison, not insertion-aware. First 100 contiguous regions:",
-         *[f"0x{s:X} – 0x{e-1:X} ({e-s:,} bytes)" for s,e in regions]])
+         *[f"0x{s:X} â€“ 0x{e-1:X} ({e-s:,} bytes)" for s,e in regions]])
 
 def job_dir(label):
     folder=WORK/(datetime.now().strftime("%Y%m%d-%H%M%S-%f")+"-"+label)

@@ -1,6 +1,10 @@
 # Installation
 
-## Core
+## Packaged Windows installation
+
+Download the x64 EXE from GitHub Releases and compare its SHA-256 with the release checksum. The installer is unsigned; no signing certificate is bundled. It installs per-user, includes Python and the core libraries, and offers a console-based Dependency Setup utility. Choose 1 for Node/REA, 2 for the desktop engines, or 3 for all engines plus Ubuntu WSL/Binwalk. Confirm before downloads. Winget, internet access, adequate disk space, and administrator approval or a reboot may be needed for optional engines. Rerun Dependency Setup from Start or the app after a reboot. Existing installations are reused when checks pass. Fresh installations of every external engine have not been validated. Use the manual setup below if an engine fails.
+
+## Core (source)
 
 Windows 10/11 x64, Python 3.13 with Tcl/Tk.
 
@@ -56,9 +60,18 @@ Set these Windows environment variables before launch. Defaults are relative to 
 | REVERSEFORGE_APKTOOL | tools\apktool.jar |
 | REVERSEFORGE_FRIDA | frida-venv\Scripts\frida.exe |
 | REVERSEFORGE_IMHEX | Program Files\ImHex\imhex-gui.exe |
-| REVERSEFORGE_WORKSPACE | workspace beside source |
+| REVERSEFORGE_WORKSPACE | workspace beside source; installed edition uses %LOCALAPPDATA%/ReverseForge/workspace |
 | REVERSEFORGE_WSL_DISTRO | Ubuntu |
 | REVERSEFORGE_BINWALK | /usr/local/bin/binwalk |
 | REA_GHIDRA_STARTUP_TIMEOUT_MS | 750000 |
 
 Use Tools and Toolchain diagnostics to check availability. Clean-machine installation of all optional engines has not been fully validated. Keep workspace out of Git, review exports, and use isolation for untrusted input.
+
+## Build the installer
+
+Install Inno Setup 6, then from a Python 3.13 virtual environment run:
+
+    python -m pip install -r requirements-build.txt
+    python build_release.py
+
+The installer is produced in release/. PyInstaller bundles the application runtime; external analysis engines are not redistributed. Build output and third-party notice copies are generated locally.
