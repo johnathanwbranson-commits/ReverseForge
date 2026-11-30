@@ -18,16 +18,18 @@ jobs:
       - name: Install app and build requirements
         run: python -m pip install -r requirements.txt -r requirements-build.txt
       - name: Compile application source
-        run: python -m py_compile engine.py monitor.py oneclick.py performance.py deep_evidence.py reverseforge.py
+        run: python -m compileall -q -l .
       - name: Run offline tests
         run: python -m unittest discover -s tests -v
       - name: Build Windows desktop package
-        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name ReverseForge --icon reverseforge.ico --add-data "reverseforge.ico;." --add-data "ReverseForgeInventory.java;." reverseforge.py
-      - name: Check bundled analysis script
+        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name ReverseForge --icon reverseforge.ico --add-data "reverseforge.ico;." --add-data "ReverseForgeInventory.java;." --add-data "web_ast.cjs;." --collect-all playwright reverseforge.py
+      - name: Check bundled analysis scripts and driver
         shell: pwsh
         run: |
           if (!(Test-Path dist/ReverseForge/ReverseForge.exe)) { throw "Missing executable" }
-          if ((Get-FileHash dist/ReverseForge/_internal/ReverseForgeInventory.java).Hash -ne (Get-FileHash ReverseForgeInventory.java).Hash) { throw "Missing or altered analysis script" }
+          if ((Get-FileHash dist/ReverseForge/_internal/ReverseForgeInventory.java).Hash -ne (Get-FileHash ReverseForgeInventory.java).Hash) { throw "Missing or altered native analysis script" }
+          if ((Get-FileHash dist/ReverseForge/_internal/web_ast.cjs).Hash -ne (Get-FileHash web_ast.cjs).Hash) { throw "Missing or altered web analysis script" }
+          if (!(Test-Path dist/ReverseForge/_internal/playwright/driver/node.exe)) { throw "Missing Playwright driver" }
       - uses: actions/upload-artifact@v4
         with:
           name: ReverseForge-windows-ci
