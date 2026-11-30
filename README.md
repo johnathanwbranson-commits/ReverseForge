@@ -1,5 +1,9 @@
 # ReverseForge
 
+![ReverseForge — Analyze. Understand. Build.](docs/assets/reverseforge-banner.svg)
+
+[![Latest release](https://img.shields.io/github/v/release/johnathanwbranson-commits/ReverseForge)](https://github.com/johnathanwbranson-commits/ReverseForge/releases/latest) [![MIT license](https://img.shields.io/github/license/johnathanwbranson-commits/ReverseForge)](LICENSE) [![Release downloads](https://img.shields.io/github/downloads/johnathanwbranson-commits/ReverseForge/total)](https://github.com/johnathanwbranson-commits/ReverseForge/releases) [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078d4)](INSTALL.md)
+
 **Analyze software. Understand how it works. Give your coding agent a head start.**
 
 ReverseForge is a free, open-source Windows desktop workbench built around [Reverse Engineer Anything (REA)](https://github.com/morluto/rea). It brings REA-powered analysis and supporting tools into a single graphical application, so you can investigate authorized software and firmware without juggling command-line tools or manually assembling their output.
@@ -15,6 +19,8 @@ ReverseForge is a frontend and orchestration layer, not a replacement for REA or
 [Latest release](https://github.com/johnathanwbranson-commits/ReverseForge/releases/latest) | [User manual](USER_MANUAL.md) | [Installation guide](INSTALL.md) | [Changelog](CHANGELOG.md)
 
 The installer includes the desktop application and its Python runtime. A guided dependency setup utility downloads the analysis engines you choose. The installer is unsigned; verify its SHA-256 checksum on the release page before running it.
+
+[Example handoff](examples/README.md) | [Roadmap](ROADMAP.md) | [Discussions](https://github.com/johnathanwbranson-commits/ReverseForge/discussions) | [Contribute](CONTRIBUTING.md)
 
 ## How it works
 
@@ -68,6 +74,8 @@ External engines are installed separately and retain their own licenses. Credit 
 - Help a coding agent start with a clearer technical brief and a list of questions to resolve.
 
 ### Example: developing an archive manager
+
+[Read the sanitized real benchmark handoff →](examples/7zip-handoff-example.md)
 
 A one-click investigation of a small native archive manager identified its neighboring compression library, procedure relationships, menu hierarchy and dialog resources. Those findings can help a coding agent plan an original file manager and archive workflow using established compression libraries, without copying the original application's source or interface assets.
 

@@ -34,3 +34,6 @@ install_performance.py
 performance_ui_patch.py
 refine_performance.py
 finish_v09.py
+promote_repo.py
+demo_capture.py
+capture_assets.ps1

@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a workflow or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to accomplish?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed feature and expected benefit
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Example, constraints, or alternatives
+      description: Use non-sensitive authorized examples.

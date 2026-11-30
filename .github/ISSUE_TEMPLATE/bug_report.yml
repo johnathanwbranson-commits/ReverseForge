@@ -1,0 +1,37 @@
+name: Bug report
+description: Report a reproducible ReverseForge problem
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: ReverseForge version and Windows version
+      placeholder: v0.9.0, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use a safe, authorized sample. Do not attach private binaries, credentials or unsanitized reports.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant sanitized error messages or stage ledger
+      description: Include engine version and whether a cache hit occurred, if relevant.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: I checked existing issues and removed sensitive data.
+          required: true

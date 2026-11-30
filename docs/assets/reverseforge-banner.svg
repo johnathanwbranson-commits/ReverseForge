@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360">
+<defs><linearGradient id="bg"><stop stop-color="#101e31"/><stop offset="1" stop-color="#0b1220"/></linearGradient><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#26384e" stroke-width="1"/></pattern></defs>
+<rect width="1280" height="360" rx="20" fill="url(#bg)"/><rect width="1280" height="360" rx="20" fill="url(#grid)" opacity=".35"/>
+<g transform="translate(58 76)" fill="none" stroke="#4cc9d8" stroke-width="8" stroke-linejoin="round"><path d="M95 0 181 46 181 145 95 191 9 145 9 46Z"/><path d="M95 0v40M9 46l37 21m135-21-37 21M9 145l37-21m135 21-37-21m-49 67v-40"/><path d="M62 62h45q31 0 31 28t-31 28H62V62m35 56 42 42"/></g>
+<g font-family="Segoe UI,Arial,sans-serif"><text x="288" y="145" fill="#e3edf8" font-size="65" font-weight="700" letter-spacing="1">REVERSE<tspan fill="#4cc9d8">FORGE</tspan></text><text x="291" y="195" fill="#b5c9dd" font-size="25" letter-spacing="3">ANALYZE. UNDERSTAND. BUILD.</text><text x="291" y="239" fill="#90a6bc" font-size="21">REA-powered analysis → development handoffs → coding agents</text><text x="291" y="284" fill="#7ce1ad" font-size="17" letter-spacing="1">OPEN SOURCE  /  WINDOWS  /  LOCAL-FIRST</text></g>
+</svg>
