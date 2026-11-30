@@ -126,3 +126,7 @@ Run Dependency Setup from the application or launch `setup_dependencies.py` to c
 ReverseForge is a Windows preview release. The automated handoff pipeline currently targets native Windows PE executables and DLLs. Other formats use individual analysis tools. It does not automatically create a finished replacement application, recover complete original source code, prove runtime behavior, or connect directly to a coding agent. Static observations and inferred feature categories require validation. Large files may hit time or resource limits. Static inspection is not a security sandbox; use only authorized artifacts and review reports before sharing.
 
 ReverseForge is distributed under the [MIT license](LICENSE). REA and other external tools are separate projects with their own licenses.
+
+## Repository organization
+
+The current source is in src/reverseforge_app/. [Architecture](docs/architecture.md) explains the modules; [release history](https://johnathanwbranson-commits.github.io/ReverseForge/releases.html) lists the tagged releases; [release process](docs/release-process.md) covers building and publishing. The main branch is stable source, while develop is the integration branch for future work. Previous releases remain in GitHub Releases and tags, not duplicated source trees.
