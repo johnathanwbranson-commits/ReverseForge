@@ -16,7 +16,9 @@ ReverseForge is a frontend and orchestration layer, not a replacement for REA or
 
 ## Application screenshot
 
-![ReverseForge v0.9.0 inspecting the 7-Zip file manager](docs/assets/overview.png)
+![ReverseForge v0.9.1 workflow: select, analyze and review a handoff](docs/assets/workflow-demo.gif)
+
+Actual application screenshots from a 12-stage static investigation, shown as a time-lapse. [View a full-size screenshot](docs/assets/overview.png).
 
 [Project website and tutorials](https://johnathanwbranson-commits.github.io/ReverseForge/)
 
