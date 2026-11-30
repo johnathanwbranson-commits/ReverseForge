@@ -30,6 +30,8 @@ The installer includes the desktop application and its Python runtime. A guided 
 
 [Example handoff](examples/README.md) | [Roadmap](ROADMAP.md) | [Discussions](https://github.com/johnathanwbranson-commits/ReverseForge/discussions) | [Contribute](CONTRIBUTING.md)
 
+[Package-manager instructions (WinGet manifest and Scoop bucket)](packaging/README.md) | [Portable ZIP](https://github.com/johnathanwbranson-commits/ReverseForge/releases/latest)
+
 ## How it works
 
 1. **Choose a file.** Load an authorized executable, DLL, Android package, firmware image, or other supported artifact.

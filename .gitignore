@@ -41,3 +41,4 @@ capture_assets.py
 build_website.py
 integrate_update.py
 package_portable.py
+make_manifests.py

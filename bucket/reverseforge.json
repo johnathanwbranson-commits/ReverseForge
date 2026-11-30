@@ -1,0 +1,31 @@
+{
+    "version": "0.9.1",
+    "description": "Windows desktop frontend for REA and coding-agent development handoffs",
+    "homepage": "https://github.com/johnathanwbranson-commits/ReverseForge",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/johnathanwbranson-commits/ReverseForge/releases/download/v0.9.1/ReverseForge-Portable-0.9.1-x64.zip",
+            "hash": "e7f88f01a7c71330dfbeffc51e49d5b1c3008301a4239bc5b425d36722df7dfa"
+        }
+    },
+    "extract_dir": "ReverseForge",
+    "shortcuts": [
+        [
+            "Launch-Portable.cmd",
+            "ReverseForge"
+        ]
+    ],
+    "persist": "workspace",
+    "checkver": {
+        "url": "https://github.com/johnathanwbranson-commits/ReverseForge/releases/latest",
+        "regex": "/releases/tag/v([\\d.]+)"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/johnathanwbranson-commits/ReverseForge/releases/download/v$version/ReverseForge-Portable-$version-x64.zip"
+            }
+        }
+    }
+}

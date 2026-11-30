@@ -1,0 +1,14 @@
+PackageIdentifier: ReverseForge.ReverseForge
+PackageVersion: 0.9.1
+InstallerType: inno
+Scope: user
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/johnathanwbranson-commits/ReverseForge/releases/download/v0.9.1/ReverseForge-Setup-0.9.1-x64.exe
+  InstallerSha256: 2B3D22B9CF3D3AEA5A704ED0B3D017B3D999D33B98138B2E5DF53B30D8ABCE22
+  AppsAndFeaturesEntries:
+  - DisplayName: ReverseForge
+    Publisher: ReverseForge contributors
+    ProductCode: '{D3944EBC-A17D-4E97-A61B-8457798B6722}_is1'
+ManifestType: installer
+ManifestVersion: 1.6.0
