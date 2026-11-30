@@ -1,7 +1,7 @@
 name: Windows CI
 on:
   push:
-    branches: [main]
+    branches: [main, develop, 'maintenance/**']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -16,19 +16,21 @@ jobs:
         with:
           python-version: '3.13'
       - name: Install app and build requirements
-        run: python -m pip install -r requirements.txt -r requirements-build.txt
+        run: python -m pip install -r requirements-build.txt
       - name: Compile application source
-        run: python -m compileall -q -l .
+        run: python -m compileall -q src scripts tests reverseforge.py setup_dependencies.py
       - name: Run offline tests
-        run: python -m unittest discover -s tests -v
+        run: python scripts/run_tests.py
       - name: Build Windows desktop package
-        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name ReverseForge --icon reverseforge.ico --add-data "reverseforge.ico;." --add-data "ReverseForgeInventory.java;." --add-data "web_ast.cjs;." --collect-all playwright reverseforge.py
-      - name: Check bundled analysis scripts and driver
+        run: python build_release.py --desktop-only
+      - name: Verify packaged version, helpers and browser driver
         shell: pwsh
         run: |
           if (!(Test-Path dist/ReverseForge/ReverseForge.exe)) { throw "Missing executable" }
-          if ((Get-FileHash dist/ReverseForge/_internal/ReverseForgeInventory.java).Hash -ne (Get-FileHash ReverseForgeInventory.java).Hash) { throw "Missing or altered native analysis script" }
-          if ((Get-FileHash dist/ReverseForge/_internal/web_ast.cjs).Hash -ne (Get-FileHash web_ast.cjs).Hash) { throw "Missing or altered web analysis script" }
+          foreach ($name in @("ReverseForgeInventory.java","web_ast.cjs","reverseforge.ico")) {
+            if ((Get-FileHash "dist/ReverseForge/_internal/$name").Hash -ne (Get-FileHash "src/reverseforge_app/resources/$name").Hash) { throw "Missing or altered resource $name" }
+          }
+          if ((Get-Content dist/ReverseForge/_internal/VERSION -Raw).Trim() -ne (Get-Content src/reverseforge_app/VERSION -Raw).Trim()) { throw "Version mismatch" }
           if (!(Test-Path dist/ReverseForge/_internal/playwright/driver/node.exe)) { throw "Missing Playwright driver" }
       - uses: actions/upload-artifact@v4
         with:
