@@ -84,3 +84,5 @@ The installer is produced in release/. PyInstaller bundles the application runti
 ## v0.8 native analysis
 
 The bundled ReverseForgeInventory.java script runs through Ghidra headless with Java 25. Source installations must retain this script beside reverseforge.py. The packaged edition includes it automatically. The optional native pass uses a temporary local project and a workspace copy of the selected executable. It indexes static relationships, not runtime execution. Keep sufficient workspace disk space; large targets may time out or hit collection limits.
+
+Repository layout: src/reverseforge_app/ contains the application, scripts/ the build commands, packaging/windows/ the installer definition. Existing python reverseforge.py, python build_release.py and Launch-ReverseForge.cmd still work. Run python package_portable.py after the installer build for the portable ZIP and checksums. Version comes from src/reverseforge_app/VERSION. See [release process](docs/release-process.md).

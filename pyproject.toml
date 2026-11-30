@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reverseforge-workbench"
+dynamic = ["version", "dependencies"]
+description = "Local-first Windows software and web intelligence workbench"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+[project.optional-dependencies]
+web = ["playwright==1.65.2", "Pillow>=12,<14"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {file = "src/reverseforge_app/VERSION"}
+dependencies = {file = "requirements.txt"}
+
+[tool.setuptools.package-data]
+reverseforge_app = ["VERSION", "resources/*"]
