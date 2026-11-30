@@ -21,7 +21,7 @@ class Job:
         self.lines=collections.deque(maxlen=350);self.last_output=None
         self.last_activity=self.started;self.cpu=None;self.ram=None;self.workers=0
         self.status="Running";self.last_size=0;self.external=False
-        self.cancelable=True;self.observed={};self.stop_result="";self.batch=False;self.batch_step=0;self.batch_total=0;self.batch_label=""
+        self.cancelable=True;self.observed={};self.stop_result="";self.batch=False;self.batch_step=0;self.batch_total=0;self.batch_label="";self.children={};self.finished_children=collections.deque(maxlen=30)
     def update(self,**kw):
         with self.lock:self.__dict__.update(kw)
     def append(self,line):
@@ -32,9 +32,31 @@ class Job:
             # Only show actual output, not invented engine phases.
             if not line.startswith(("{","[",'"')) and len(line)<250:
                 self.stage=line[:180]
+    def attach_child(self,label,child):
+        with self.lock:self.children[label]=child;self.external=True
+    def detach_child(self,label,child):
+        snapshot=child.snapshot()
+        with self.lock:
+            self.children.pop(label,None);self.finished_children.append((label,snapshot["status"]))
+            self.lines.append(label+" | "+snapshot["status"])
     def snapshot(self):
         with self.lock:
-            return {k:getattr(self,k) for k in ("title","started","timeout","stage","pid","folder","last_output","last_activity","cpu","ram","workers","status","external","cancelable","last_size","stop_result","batch","batch_step","batch_total","batch_label")} | {"lines":list(self.lines)}
+            children=list(self.children.items())
+            result={k:getattr(self,k) for k in ("title","started","timeout","stage","pid","folder","last_output","last_activity","cpu","ram","workers","status","external","cancelable","last_size","stop_result","batch","batch_step","batch_total","batch_label")} | {"lines":list(self.lines)}
+        if children:
+            snapshots=[(label,child.snapshot()) for label,child in children]
+            result["cpu"]=sum(x["cpu"] or 0 for _,x in snapshots)
+            result["ram"]=sum(x["ram"] or 0 for _,x in snapshots)
+            result["workers"]=sum(x["workers"] for _,x in snapshots)
+            result["last_activity"]=max([result["last_activity"]]+[x["last_activity"] for _,x in snapshots])
+            result["stage"]=" | ".join(label for label,_ in snapshots)
+            result["external"]=True
+            result["cancelable"]=not self.cancel.is_set()
+            result["folder"]=next((x["folder"] for _,x in snapshots if x["folder"]),result["folder"])
+            result["lines"]+=["["+label+"] "+line for label,x in snapshots for line in x["lines"][-8:]]
+            result["active_tasks"]=len(snapshots)
+        else:result["active_tasks"]=0
+        return result
     def sample(self,root):
         try:procs=[root]+root.children(recursive=True)
         except (psutil.NoSuchProcess,psutil.AccessDenied):procs=[]

@@ -1,25 +1,93 @@
 # ReverseForge
 
-Windows desktop workbench for authorized binary and firmware investigation. Version 0.8.0 (preview release).
+**Analyze software. Understand how it works. Give your coding agent a head start.**
 
-## Features
-- Native procedure indexing, direct call relationships and string cross-references (optional Ghidra pass).
-- Related binary inventories, dynamic-load candidates and PE menu/dialog metadata.
-- Evidence-ranked function follow-ups and application-specific validation roadmap.
-- Fingerprints, entropy, hex and string inspection, byte comparison.
-- Native PE dependency inventory and feature categorization.
-- One-click analysis and automatic development handoffs.
-- Optional Ghidra, JADX, Apktool, Binwalk, ImHex and Frida integrations.
-- Live monitoring, cancellation, saved evidence and controlled sample comparisons.
+ReverseForge is a free, open-source Windows desktop workbench built around [Reverse Engineer Anything (REA)](https://github.com/morluto/rea). It brings REA-powered analysis and supporting tools into a single graphical application, so you can investigate authorized software and firmware without juggling command-line tools or manually assembling their output.
 
-## Windows installer
+The main purpose is to bridge the gap between reverse engineering and AI-assisted software development. ReverseForge turns technical findings into a structured development handoff that you can give to a coding agent such as ChatGPT, Codex, Claude Code, or another assistant to help plan, rebuild, extend, or create an independent alternative to existing software.
 
-[Download v0.8.0 for Windows x64](https://github.com/johnathanwbranson-commits/ReverseForge/releases/download/v0.8.0/ReverseForge-Setup-0.8.0-x64.exe) · [Release notes](CHANGELOG.md)
+ReverseForge is a frontend and orchestration layer, not a replacement for REA or its analysis engines. It integrates selected REA workflows rather than exposing every REA command or MCP tool.
 
-Download the x64 installer from [GitHub Releases](https://github.com/johnathanwbranson-commits/ReverseForge/releases). The unsigned installer includes the desktop app and a guided engine setup utility. Python is bundled for the app; optional engines download separately. Windows may show a publisher warning. Verify the published SHA-256 before installing.
+## Download
+
+[**Download ReverseForge v0.9.0 for Windows x64**](https://github.com/johnathanwbranson-commits/ReverseForge/releases/download/v0.9.0/ReverseForge-Setup-0.9.0-x64.exe)
+
+[Latest release](https://github.com/johnathanwbranson-commits/ReverseForge/releases/latest) | [User manual](USER_MANUAL.md) | [Installation guide](INSTALL.md) | [Changelog](CHANGELOG.md)
+
+The installer includes the desktop application and its Python runtime. A guided dependency setup utility downloads the analysis engines you choose. The installer is unsigned; verify its SHA-256 checksum on the release page before running it.
+
+## How it works
+
+1. **Choose a file.** Load an authorized executable, DLL, Android package, firmware image, or other supported artifact.
+2. **Investigate.** Run One-Click Analysis for native Windows executables and DLLs, or choose individual tools for other formats. Add deeper Ghidra analysis if needed.
+3. **Review the evidence.** Examine dependencies, functions, strings, resources, and likely feature areas. See which investigations succeeded, failed, or remain incomplete.
+4. **Create a development handoff.** Export a text report containing relevant technical observations, limitations, optional project goals and sample comparisons, and suggested next steps.
+5. **Give it to your coding agent.** Upload or paste the handoff into your preferred assistant. Ask it to use the evidence to design an independent implementation and define tests for unresolved behavior.
+
+No AI account or API key is needed to run ReverseForge itself. Reports stay local until you choose to share them.
+
+## Features, in plain English
+
+| Feature | What it helps you do |
+| --- | --- |
+| One-click analysis | Run a coordinated set of inspections and receive one development handoff instead of collecting output manually. |
+| Software architecture | Identify executable types, imported libraries, exported interfaces and neighboring DLLs that may implement important features. |
+| Deep function analysis | Use Ghidra to identify procedures, direct calls between functions, and references to meaningful strings. |
+| Feature discovery | Group technical clues into likely feature areas, such as file management, graphics, networking, compression, or device communication. |
+| Interface investigation | Recover supported Windows menu and dialog structures, labels and controls to understand the available workflows. |
+| Firmware and Android tools | Inspect firmware regions, scan embedded signatures, decode Android resources and recover Java-like code where supported. |
+| Binary inspection | View file fingerprints, hex data, printable strings, archive contents and differences between files. |
+| Focused experiments | Investigate specific functions and compare user-created input/output samples to validate suspected behavior. |
+| Development handoff | Consolidate findings into an editable, copyable report with evidence, feature ideas, gaps and a proposed validation roadmap. |
+| Faster repeat investigations | Run independent inspections concurrently and reuse successful cached results when the binary and engine identity match. |
+| Performance controls | Choose Eco, Balanced, Performance or Custom mode; configure Ghidra CPU/heap budgets, timeouts and optional related-DLL analysis. |
+| Live monitoring | Follow analysis stages, engine output, CPU usage, memory and active processes; cancel work without intentionally modifying the target. |
+
+## Tools brought together
+
+ReverseForge coordinates existing specialist tools rather than reinventing them.
+
+| Tool | Role in ReverseForge |
+| --- | --- |
+| [REA](https://github.com/morluto/rea) | Core artifact inspection, structured evidence and selected reverse-engineering workflows. |
+| [Ghidra](https://github.com/NationalSecurityAgency/ghidra) | Native binary analysis, procedure inventories, direct call relationships and string references. |
+| [JADX](https://github.com/skylot/jadx) | Android DEX/APK Java-like code recovery. |
+| [Apktool](https://github.com/iBotPeaches/Apktool) | Android package and resource decoding. |
+| [Binwalk](https://github.com/ReFirmLabs/binwalk) | Firmware signature scans and supported extraction through WSL. |
+| [ImHex](https://github.com/WerWolv/ImHex) | Optional external hex editor. |
+| [Frida](https://frida.re/) | Version and local process inventory; automated runtime instrumentation is not implemented. |
+
+External engines are installed separately and retain their own licenses. Credit for their analysis capabilities belongs to their respective maintainers.
+
+## What we made it for
+
+- Study the architecture of software you own or are authorized to inspect.
+- Plan an independent alternative to an existing application, using evidence rather than guessing at its features.
+- Understand how an application communicates with hardware, handles files, or organizes its interface.
+- Investigate authorized firmware and Android packages.
+- Help a coding agent start with a clearer technical brief and a list of questions to resolve.
+
+### Example: developing an archive manager
+
+A one-click investigation of a small native archive manager identified its neighboring compression library, procedure relationships, menu hierarchy and dialog resources. Those findings can help a coding agent plan an original file manager and archive workflow using established compression libraries, without copying the original application's source or interface assets.
+
+Example prompt to use with a handoff:
+
+> Use the attached ReverseForge development handoff as engineering evidence. Identify the supported features and architecture, distinguish observed facts from hypotheses, and propose an original implementation using documented APIs and appropriately licensed libraries. Identify missing information, then define tests to validate the new application. Do not assume the report contains complete source code or proven runtime behavior.
+
+## Performance update (v0.9.0)
+
+- Hardware-aware CPU and memory settings.
+- Concurrent independent REA inspections.
+- Verified caches for successful root inspections and completed Ghidra inventories.
+- Optional deep analysis of selected neighboring DLLs, with resource limits.
+- Configurable native-session timeouts and improved live monitoring.
+
+On a small synthetic Windows executable, the full 13-stage analysis took 28.4 seconds without cached results and 0.16 seconds on a repeat run with six cache hits. This demonstrates cache reuse, not a general speed guarantee for large applications.
 
 ## Quick start from source
-Install Python 3.13 with Tkinter, then in PowerShell:
+
+Install Python 3.13 with Tkinter, then run these commands from the repository folder in PowerShell:
 
 ```powershell
 py -3.13 -m venv .venv
@@ -27,6 +95,10 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe reverseforge.py
 ```
 
-See [installation instructions](INSTALL.md) for external engines and [the complete user manual](USER_MANUAL.md) for workflows.
+Run Dependency Setup from the application or launch `setup_dependencies.py` to configure external engines. See [INSTALL.md](INSTALL.md) for manual setup and build instructions.
 
-This preview is tested on Windows. Use only authorized artifacts. Static inspection is not a sandbox and does not guarantee source recovery. Review reports before sharing. Third-party engines are not bundled. ReverseForge source is distributed under the [MIT license](LICENSE). Third-party engines retain their own licenses.
+## Scope and limitations
+
+ReverseForge is a Windows preview release. The automated handoff pipeline currently targets native Windows PE executables and DLLs. Other formats use individual analysis tools. It does not automatically create a finished replacement application, recover complete original source code, prove runtime behavior, or connect directly to a coding agent. Static observations and inferred feature categories require validation. Large files may hit time or resource limits. Static inspection is not a security sandbox; use only authorized artifacts and review reports before sharing.
+
+ReverseForge is distributed under the [MIT license](LICENSE). REA and other external tools are separate projects with their own licenses.

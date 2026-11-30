@@ -5,6 +5,7 @@ import engine as E
 import evidence_pack as EP
 import feature_evidence as FE
 import deep_evidence as DE
+import performance as P
 from handoff import build_report
 
 STATIC=[
@@ -59,14 +60,15 @@ def inspect_job(folder,sha):
         if rows:return "\n\n".join(rows)
     return None
 
-def run(path,info=None,deep=False):
+def run(path,info=None,deep=False,settings=None):
+    b=P.budget(settings if settings is not None else P.load())
     p=Path(path).resolve(); info=dict(info or {})
     if not info:info=E.fingerprint(p)
     if "Windows PE" not in info.get("kind",""):raise ValueError("Select a Windows EXE or DLL.")
     if not info.get("sha256"):raise ValueError("Fingerprint is missing.")
     j=E.M.current(); runfolder=E.job_dir("one-click")
     EP.write_manifest(runfolder,info,"one-click")
-    sections={};ledger=[]; planned=["Fingerprint verification","Dependency inventory","Feature interface categorization","Related binaries and dynamic loading clues","Relevant printable strings","Menu and dialog resources"]+[name for _,name in STATIC]+(["Ghidra procedure, call graph and string analysis"] if deep else [])+["Generate handoff"]
+    sections={"Performance configuration":P.describe(b)};ledger=[]; planned=["Fingerprint verification","Dependency inventory","Feature interface categorization","Related binaries and dynamic loading clues","Relevant printable strings","Menu and dialog resources"]+[name for _,name in STATIC]+(["Ghidra procedure, call graph and string analysis"] if deep else [])+(["Related DLL deep analysis"] if deep and b["related_deep"] else [])+["Generate handoff"]
     total=len(planned); completed=0; stopped=False
     report_path=runfolder/(re.sub(r"[^A-Za-z0-9_.-]+","-",p.stem)[:70]+"-development-handoff.txt")
     # Include prior user-created experiments and observations, not duplicates of current inspections.
@@ -146,46 +148,69 @@ def run(path,info=None,deep=False):
         static_stage("Related binaries and dynamic loading clues",related_stage)
         static_stage("Relevant printable strings",lambda:(DE.static_strings(p,runfolder),"Grouped by observed feature terms"))
         static_stage("Menu and dialog resources",resource_stage)
-        ops=STATIC
-        for op,label in ops:
-            E.M.check_cancel();begin(label)
+        def inspect_uncached(op,label):
             f=E.job_dir("one-click-"+op);EP.write_manifest(f,info,op)
-            extra=[]
-            if op=="inspect-artifact":extra=["--detail","summary","--evidence_output",str(f/"evidence.json")]
-            elif op=="analyze":extra=["--provider","ghidra"]
-            try:
-                r=E.run_tool(E.rea_cmd(op,p,extra),f,900 if op=="analyze" else 180)
-                status=r.splitlines()[0]
-                findings=inspect_job(f,info["sha256"]) if status=="Exit code: 0" else None
-                if findings:
-                    sections[label]=findings
-                    end(label,"PASS")
-                else:
-                    error=EP.read_json(f/"output.txt") or {}
-                    detail=status
-                    if isinstance(error,dict) and error.get("error"):detail+=" | "+str(error.get("message",""))[:500]
-                    end(label,"CANCELLED" if j and j.cancel.is_set() else "INCOMPLETE",detail if status!="Exit code: 0" else "No matching structured evidence")
-            except InterruptedError:raise
-            except Exception as ex:end(label,"FAILED",str(ex))
+            extra=["--detail","summary","--evidence_output",str(f/"evidence.json")] if op=="inspect-artifact" else []
+            r=E.run_tool(E.rea_cmd(op,p,extra),f,min(b["timeout"],600))
+            status=r.splitlines()[0]
+            if E.M.current() and E.M.current().cancel.is_set():raise InterruptedError("Cancelled")
+            findings=inspect_job(f,info["sha256"]) if status=="Exit code: 0" else None
+            if findings:return findings
+            raise RuntimeError(status if status!="Exit code: 0" else "No matching structured evidence")
+        def inspect(op,label):
+            return P.cached_inspection(p,op,info["sha256"],b["cache"],lambda:inspect_uncached(op,label))
+        begin("Parallel REA inspections")
+        def complete(label,pair):
+            status,value=pair
+            if status=="PASS":
+                summary,hit=value;sections[label]=summary;end(label,"PASS","CACHE HIT" if hit else "")
+            else:end(label,status,str(value))
+            if j:j.update(batch_step=min(completed+1,total),batch_label="Parallel REA inspections",cancelable=not j.cancel.is_set())
+        P.parallel([(label,lambda op=op,label=label:inspect(op,label)) for op,label in STATIC],b["workers"],j,complete)
         if deep:
             E.M.check_cancel();label="Ghidra procedure, call graph and string analysis";begin(label)
             f=E.job_dir("one-click-native-inventory");EP.write_manifest(f,info,"native-inventory")
             try:
-                result=DE.native_inventory(p,f)
+                result=P.cached_native(p,f,{**b,"native_cpu":b["cpu"]},DE.native_inventory,DE.summarize_native)
                 sections[label]=result["summary"]
                 FE.save_finding(info,"Ghidra procedure relationships and string references",result["summary"],"native")
-                (runfolder/"native-summary.json").write_text(json.dumps({"counts":result["counts"],"groups":result["groups"],"partial":result["partial"],"local_job":f.name},indent=2),encoding="utf-8")
-                end(label,"INCOMPLETE" if result["partial"] else "PASS",f'{result["counts"]["functions"]} procedures; {result["counts"]["edges"]} direct relationships; {result["counts"]["strings"]} defined strings')
+                (runfolder/"native-summary.json").write_text(json.dumps({"counts":result["counts"],"groups":result["groups"],"partial":result["partial"],"cached":result.get("cached",False),"local_job":f.name},indent=2),encoding="utf-8")
+                end(label,"INCOMPLETE" if result["partial"] else "PASS",("CACHE HIT; " if result.get("cached") else "")+f'{result["counts"]["functions"]} procedures; {result["counts"]["edges"]} direct relationships; {result["counts"]["strings"]} defined strings')
             except InterruptedError:raise
             except Exception as ex:end(label,"CANCELLED" if j and j.cancel.is_set() else "INCOMPLETE",str(ex))
+        if deep and b["related_deep"]:
+            E.M.check_cancel();label="Related DLL deep analysis";begin(label)
+            rows=json.loads((runfolder/"related.json").read_text(encoding="utf-8"))["inspected"] if (runfolder/"related.json").is_file() else []
+            candidates=[x for x in rows if x.get("name","").lower().endswith(".dll") and "sha256" in x]
+            candidates.sort(key=lambda x:(0 if x["relationship"]=="static import" else 1 if "literal" in x["relationship"] else 2,-x.get("exports_count",0),x["name"]))
+            candidates=candidates[:b["related_limit"]]
+            def dll(row):
+                q=p.parent/row["name"]
+                if P.sha(q)!=row["sha256"]:raise ValueError("Related binary changed")
+                f=E.job_dir("related-native");EP.write_manifest(f,{"sha256":row["sha256"],"name":q.name},"native-inventory")
+                result=P.cached_native(q,f,b,DE.native_inventory,DE.summarize_native)
+                return {"summary":result["summary"],"partial":result["partial"],"cached":result.get("cached",False)}
+            outputs=P.parallel([(x["name"],lambda x=x:dll(x)) for x in candidates],b["native_workers"],j)
+            lines=[];good=0
+            for x in candidates:
+                st,val=outputs[x["name"]]
+                if st=="PASS":
+                    good+=not val["partial"]
+                    lines.append(x["name"]+(" (cached)" if val["cached"] else "")+"\n"+val["summary"][:6000])
+                else:lines.append(x["name"]+": "+st+" "+str(val))
+            sections[label]="\n\n".join(lines) or "No eligible DLL candidates."
+            end(label,"PASS" if candidates and good==len(candidates) else "INCOMPLETE",f"{good}/{len(candidates)} selected DLL inventories completed")
         E.M.check_cancel()
+        if P.sha(p)!=info["sha256"]:raise ValueError("Target changed during analysis; discard report and rerun.")
     except InterruptedError:
         stopped=True
-        if len(ledger)<total-1 and planned[len(ledger)] not in [x["step"] for x in ledger]:
-            end(planned[len(ledger)],"CANCELLED","User requested cancellation")
+        missing=[x for x in planned[:-1] if x not in [r["step"] for r in ledger]]
+        if missing:end(missing[0],"CANCELLED","User requested cancellation")
     except Exception as ex:
         stopped=True
-        if len(ledger)<total-1:end(planned[len(ledger)],"FAILED",str(ex))
+        missing=[x for x in planned[:-1] if x not in [r["step"] for r in ledger]]
+        if missing:end(missing[0],"FAILED",str(ex))
+        else:sections["Integrity warning"]=str(ex);ledger[0]["status"]="FAILED";ledger[0]["detail"]=str(ex)
     finally:
         for label in planned[:-1]:
             if label not in [x["step"] for x in ledger]:end(label,"SKIPPED","Run stopped before this step")

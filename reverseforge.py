@@ -9,6 +9,7 @@ from handoff import Handoff
 import evidence_pack as EP
 import feature_evidence as FE
 import oneclick as OC
+import performance as P
 
 BG="#0b1220"; PANEL="#121e2f"; CARD="#19283c"; INK="#e3edf8"; MUTED="#90a6bc"; ACC="#4cc9d8"; GREEN="#7ce1ad"; WARN="#f4c47e"
 FONT="Segoe UI"; MONO="Consolas"
@@ -80,6 +81,7 @@ class Forge(tk.Tk):
         self.button(left,"▶  ONE-CLICK ANALYSIS",self.one_click,True,job=True)
         self.deep_auto=tk.BooleanVar(value=False)
         tk.Checkbutton(left,text="Include Ghidra function analysis",variable=self.deep_auto,bg=PANEL,fg=INK,selectcolor=BG,activebackground=PANEL,activeforeground=INK,font=(FONT,9),wraplength=210,justify="left").pack(anchor="w",pady=(1,5))
+        self.button(left,"Performance settings",self.performance_settings,job=True)
         self.button(left,"Collect development evidence",self.collect_evidence,job=True)
         self.button(left,"Dependency scanner",self.dependencies,job=True)
         self.button(left,"Feature investigation",self.feature_investigation,job=True)
@@ -257,7 +259,7 @@ class Forge(tk.Tk):
                 stage="Quiet for "+M.duration(idle)+" — may be waiting or stalled"
             self.live_labels["stage"].config(text=stage[:150])
             self.live_labels["elapsed"].config(text=M.duration(elapsed)+" / "+lim)
-            self.live_labels["resources"].config(text=(f"{cpu:.1f}% CPU (100%=1 core) • {ram/1048576:,.0f} MB working sets • {snap['workers']} Windows processes" if cpu is not None and ram is not None else "Not yet measured / internal task") + (" • WSL guest not measured" if snap["external"] and "Binwalk" in j.title else ""))
+            self.live_labels["resources"].config(text=(f"{cpu:.1f}% CPU (100%=1 core) • {ram/1048576:,.0f} MB working sets • {snap['workers']} Windows processes | {snap.get('active_tasks',0)} concurrent tasks" if cpu is not None and ram is not None else "Not yet measured / internal task") + (" • WSL guest not measured" if snap["external"] and "Binwalk" in j.title else ""))
             activity=(M.duration(idle)+" since CPU activity or output" if self.busy and snap["external"] else snap["status"])
             if snap["external"] and snap["last_output"] is not None and self.busy:activity+=" • last output "+M.duration(now-snap["last_output"])+" ago"
             self.live_labels["activity"].config(text=activity)
@@ -445,6 +447,34 @@ class Forge(tk.Tk):
             return result
         self.task("Authorized function inspection","Analysis",work)
 
+    def performance_settings(self):
+        if self.busy:return
+        cfg=P.load();h=P.hardware()
+        w=tk.Toplevel(self);w.title("ReverseForge | Performance");w.geometry("640x600");w.configure(bg=PANEL);w.transient(self)
+        self.label(w,"PERFORMANCE & RESOURCE BUDGET",16,ACC,bold=True).pack(anchor="w",padx=18,pady=(18,5))
+        self.label(w,f'{h["physical"]} physical / {h["logical"]} logical CPUs | {h["total_mb"]:,} MiB RAM | {h["available_mb"]:,} MiB available',10,MUTED).pack(anchor="w",padx=18)
+        form=tk.Frame(w,bg=PANEL);form.pack(fill="both",expand=True,padx=18,pady=10)
+        mode=tk.StringVar(value=cfg["mode"]);values={}
+        def row(label,widget):
+            r=tk.Frame(form,bg=PANEL);r.pack(fill="x",pady=5)
+            self.label(r,label,10).pack(side="left")
+            widget(r).pack(side="right")
+        row("Performance mode",lambda r:ttk.Combobox(r,textvariable=mode,values=("eco","balanced","performance","custom"),state="readonly",width=18))
+        for key,label,lo,hi in [("cpu","Custom logical CPU budget",1,h["logical"]),("heap_mb","Custom Java heap (MiB)",512,max(512,h["total_mb"]//2)),("workers","Custom parallel workers",1,min(8,h["logical"])),("timeout","Native session timeout (seconds)",120,14400),("related_limit","Maximum related DLLs",1,8)]:
+            v=tk.StringVar(value=str(cfg[key]));values[key]=v
+            row(label,lambda r,v=v,lo=lo,hi=hi:ttk.Spinbox(r,from_=lo,to=hi,textvariable=v,width=18))
+        for key,label in [("parallel","Run independent stages concurrently"),("cache","Reuse verified native analysis cache"),("related_deep","Include selected related DLL deep analysis (optional)")]:
+            v=tk.BooleanVar(value=bool(cfg[key]));values[key]=v
+            tk.Checkbutton(form,text=label,variable=v,bg=PANEL,fg=INK,selectcolor=BG,activebackground=PANEL,activeforeground=INK).pack(anchor="w",pady=5)
+        preview=tk.Label(w,bg=CARD,fg=INK,wraplength=580,justify="left",anchor="w",padx=10,pady=10);preview.pack(fill="x",padx=18,pady=6)
+        def collect():return {"mode":mode.get(),**{k:v.get() for k,v in values.items()}}
+        def refresh(*_):preview.config(text=P.describe(P.budget(collect())))
+        for v in [mode,*values.values()]:v.trace_add("write",refresh)
+        refresh()
+        def save():
+            P.save(collect());w.destroy()
+        tk.Button(w,text="Save performance settings",command=save,bg=ACC,fg=BG,padx=12,pady=8,relief="flat").pack(anchor="e",padx=18,pady=(4,14))
+
     def one_click(self):
         if not self.require() or not self.info:return
         if "Windows PE" not in self.info.get("kind",""):
@@ -459,7 +489,10 @@ class Forge(tk.Tk):
             self.set_text("Analysis",text)
             self.log("One-click handoff: "+str(self.last_handoff))
             self.show_auto_report(result)
-        self.task("One-click development analysis","Analysis",lambda:OC.run(p,info,deep),done)
+        settings=P.load()
+        if deep and settings.get("related_deep") and not messagebox.askyesno("Related binaries","Also deeply inspect selected neighboring DLLs? Confirm authorization for these components. This may increase total time."):
+            return
+        self.task("One-click development analysis","Analysis",lambda:OC.run(p,info,deep,settings),done)
 
     def show_auto_report(self,result):
         path=Path(result["report"])

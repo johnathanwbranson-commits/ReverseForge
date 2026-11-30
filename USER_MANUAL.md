@@ -1,6 +1,6 @@
 # ReverseForge User Manual
 
-Version 0.8.0 | Windows desktop | Preview release
+Version 0.9.0 | Windows desktop | Preview release
 
 ## 1. Introduction
 
@@ -78,7 +78,7 @@ REA artifact inspection, firmware regions and APK declarations can be invoked in
 
 External jobs show elapsed time, the configured limit, CPU usage (100% = one logical core), summed process working sets and detected subprocess count. Batch jobs also show the current stage. CPU and memory measurements cover observed Windows processes; WSL guest activity is not measured directly.
 
-The moving bar means work is pending; it is not a completion percentage. Some tools buffer output until completion. A warning after 60 seconds without meaningful CPU activity or output indicates possible inactivity, not a confirmed stall. The one-click Ghidra inventory uses a 650-second per-file analysis timeout and a 900-second outer limit; other REA Ghidra operations have a default 750-second startup deadline. Large binaries can exceed either limit.
+The moving bar means work is pending; it is not a completion percentage. Some tools buffer output until completion. A warning after 60 seconds without meaningful CPU activity or output indicates possible inactivity, not a confirmed stall. The one-click Ghidra inventory uses the configured per-session timeout (default 1800 seconds, with 90 seconds reserved for overhead); other REA Ghidra operations have a default 750-second startup deadline. Large binaries can exceed either limit.
 
 **Cancel analysis** requests termination of the observed process tree. Partial logs remain local. Detached or WSL workers can survive cancellation. Internal tasks cancel at supported checkpoints. Use the full-log or job-folder buttons for details. Do not close the application while analysis is running.
 
@@ -107,3 +107,7 @@ For an independent alternative, useful evidence includes documented APIs, contro
 Windows is the supported host. ReverseForge is an early preview. Native Ghidra analysis is provider-dependent; Android integrations and complex firmware formats have limited end-to-end coverage. The one-click pipeline is designed for native Windows PE targets. It does not automate runtime analysis or establish behavioral equivalence. The original artifact is not intentionally modified. External tools have their own behavior and security risks. Keep backups and isolate unknown artifacts.
 
 Workspace data, logs and configuration are local; there is no built-in AI API or automatic report upload. Share only reviewed reports that you are entitled to disclose.
+
+## Performance settings (v0.9 preview)
+
+Open Performance settings under Analysis Engines. Choose Eco, Balanced, Performance, or Custom. CPU and heap settings apply to the one-click Ghidra pass; they are not hard CPU affinity or total-memory limits. The application budgets for available RAM. The parallel scheduler runs independent REA inspections concurrently. Optional related DLL deep analysis requires authorization and may increase total runtime. Completed root inspections and native inventory results are cached locally against content hashes and engine identity; disable caching for a fresh run. Dependency, resource and related-binary scans still run again. Cache entries and raw inventories may contain sensitive content: keep the workspace private. Remove the native-cache and inspection-cache folders only while ReverseForge is closed to reclaim space. Older analysis logs are not automatically imported into the cache.

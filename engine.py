@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 import monitor as M
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 ROOT = Path(__file__).resolve().parent
 def configured(key, default):
     return Path(os.environ.get(key) or default).expanduser()
@@ -130,15 +130,16 @@ def compare_files(a,b):
     return "\n".join([f"LEFT   {a}",f"RIGHT  {b}",f"Different byte positions: {changed:,}",
          f"First difference: {hex(first) if first is not None else 'None'}",
          "Offset comparison, not insertion-aware. First 100 contiguous regions:",
-         *[f"0x{s:X} â€“ 0x{e-1:X} ({e-s:,} bytes)" for s,e in regions]])
+         *[f"0x{s:X} Ã¢â‚¬â€œ 0x{e-1:X} ({e-s:,} bytes)" for s,e in regions]])
 
 def job_dir(label):
     folder=WORK/(datetime.now().strftime("%Y%m%d-%H%M%S-%f")+"-"+label)
     folder.mkdir()
     return folder
 
-def run_tool(args, folder, timeout=300):
-    return M.run(args,folder,timeout,environment(),CREATE_NO_WINDOW,MAX_PREVIEW)
+def run_tool(args, folder, timeout=300, env_extra=None):
+    env=environment();env.update(env_extra or {})
+    return M.run(args,folder,timeout,env,CREATE_NO_WINDOW,MAX_PREVIEW)
 
 def rea_cmd(command, path=None, extra=()):
     return [NODE,REA_SCRIPT,command,*([str(path)] if path else []),*extra,"--json"]

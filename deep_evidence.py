@@ -186,7 +186,9 @@ def static_strings(p,folder):
     for g,v in sorted(record.items()):lines.append(f"{g}: "+ " | ".join(v[:15]))
     return "\n".join(lines)
 
-def native_inventory(p,folder):
+def native_inventory(p,folder,budget=None):
+    import performance as P
+    b=budget or P.budget(P.load())
     launcher=E.GHIDRA/"support/analyzeHeadless.bat"
     script=E.ROOT/"ReverseForgeInventory.java"
     if not launcher.is_file() or not script.is_file():raise RuntimeError("Ghidra or ReverseForge inventory script missing")
@@ -195,10 +197,10 @@ def native_inventory(p,folder):
     for q in (launcher,folder,script.parent):
         if re.search(r'[%!^&|<>()"\r\n]',str(q)):raise ValueError("Ghidra batch path contains unsupported shell characters; select a simpler workspace path")
     copy=folder/"target.exe"; shutil.copy2(p,copy)
-    if E.fingerprint(copy)["sha256"]!=E.fingerprint(p)["sha256"]:raise ValueError("Target changed while copying")
+    if P.sha(copy)!=P.sha(p):raise ValueError("Target changed while copying")
     out=folder/"native-inventory.jsonl"
-    args=[str(launcher),str(folder),"rf_inventory","-import",str(copy),"-scriptPath",str(script.parent),"-postScript",script.name,str(out),"-analysisTimeoutPerFile","650","-deleteProject"]
-    r=E.run_tool(args,folder,900)
+    args=[str(launcher),str(folder),"rf_inventory","-import",str(copy),"-scriptPath",str(script.parent),"-postScript",script.name,str(out),"-max-cpu",str(b["native_cpu"]),"-analysisTimeoutPerFile",str(max(60,b["timeout"]-90)),"-deleteProject"]
+    r=E.run_tool(args,folder,b["timeout"],{"GHIDRA_HEADLESS_MAXMEM":str(b["heap_mb"])+"M"})
     if not r.startswith("Exit code: 0") or not out.is_file():raise RuntimeError(r.splitlines()[0]+"; see native inventory log")
     result=summarize_native(out)
     # Do not treat a timed-out Ghidra autoanalysis as exhaustive.

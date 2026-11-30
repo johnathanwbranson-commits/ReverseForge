@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.9.0 — Performance Update
+
+- Hardware detection and Eco/Balanced/Performance/Custom budgets, Ghidra CPU/heap settings and configurable native session timeout.
+- Concurrent independent REA inspection with shared cancellation and aggregate process monitoring.
+- Verified content-addressed caches for successful root inspections and completed native inventories. Unchanged results can be reused; folder-sensitive inventories are refreshed.
+- Optional bounded related DLL deep analysis. CPU/heap settings are advisory engine limits; actual usage and performance vary.
+
+
+Validation: Windows upgrade and packaged startup passed; synthetic analysis, six cache hits, concurrent worker and cancellation tests, and a related DLL deep analysis passed. Large-application speed remains unverified. README now explains the REA-to-coding-agent workflow.
+
 ## v0.8.0 — Deep Intelligence Update
 
 - Optional Ghidra native procedure inventory, direct call graph relationships and defined-string cross-references.

@@ -30,3 +30,7 @@ fix_v08.py
 fix_resource_v08.py
 combine_benchmark_v08.py
 release_docs_v08.py
+install_performance.py
+performance_ui_patch.py
+refine_performance.py
+finish_v09.py
