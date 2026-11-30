@@ -28,11 +28,15 @@ Actual application screenshots from a 12-stage static investigation, shown as a 
 
 [Latest release](https://github.com/johnathanwbranson-commits/ReverseForge/releases/latest) | [User manual](USER_MANUAL.md) | [Installation guide](INSTALL.md) | [Changelog](CHANGELOG.md)
 
-The installer includes the desktop application and its Python runtime. A guided dependency setup utility downloads the analysis engines you choose. The installer is unsigned; verify its SHA-256 checksum on the release page before running it.
+The installer includes the desktop application, Python runtime, Playwright driver and visual-analysis libraries. Microsoft Edge and the separately installed Node/REA engines are required for full web analysis. A guided dependency setup utility downloads the analysis engines you choose. The installer is unsigned; verify its SHA-256 checksum on the release page before running it.
 
 [Example handoff](examples/README.md) | [Roadmap](ROADMAP.md) | [Discussions](https://github.com/johnathanwbranson-commits/ReverseForge/discussions) | [Contribute](CONTRIBUTING.md)
 
 [Package-manager instructions (WinGet manifest and Scoop bucket)](packaging/README.md) | [Portable ZIP](https://github.com/johnathanwbranson-commits/ReverseForge/releases/latest)
+
+## New in v0.10.0: Web Intelligence
+
+Analyze authorized websites and browser applications with an isolated Microsoft Edge session. Automatic inspection captures responsive structure, CSS and browser-side JavaScript clues; interactive recording adds real user actions, state transitions, canvas rendering and optional runtime observations. Adaptive Intelligence chooses relevant modules and escalates bounded script analysis when needed. Export a structured ZIP with feature candidates, architecture, workflows and acceptance tests. No backend source, credentials, typed values or raw script source is exported. See [Web Intelligence guide](WEB_ANALYSIS.md) and [web analysis tutorial](https://johnathanwbranson-commits.github.io/ReverseForge/tutorials/web-intelligence.html).
 
 ## How it works
 

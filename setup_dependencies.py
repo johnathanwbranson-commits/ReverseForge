@@ -1,5 +1,5 @@
 """Interactive Windows engine installer. Downloads are pinned and checked."""
-import hashlib, os, pathlib, shutil, subprocess, sys, tempfile, urllib.request, zipfile
+import hashlib, os, pathlib, shutil, subprocess, sys, tempfile, urllib.request, zipfile, tarfile
 from pathlib import Path
 
 ROOT=Path(os.environ["LOCALAPPDATA"])/"REA"
@@ -13,6 +13,7 @@ APK=TOOLS/"apktool.jar"
 FRIDA=ROOT/"frida-venv"
 IMHEX=Path(os.environ.get("ProgramFiles","C:/Program Files"))/"ImHex/imhex-gui.exe"
 ARTIFACTS={
+    "wabt":("https://github.com/WebAssembly/wabt/releases/download/1.0.42/wabt-1.0.42-windows-x64.tar.gz","62f1eb2b51aa57cf0f0b8ba333bf2c72a049930aa9c5de01dcad271c4fe48c88"),
     "node":("https://nodejs.org/dist/v24.22.1/node-v24.22.1-win-x64.zip","d2046d28c2c3dcd211ac5145c0bf30e2047ef9dfb306693c8c6e2eccd8b95fa5"),
     "ghidra":("https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip","2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67"),
     "jadx":("https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip","1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3"),
@@ -139,8 +140,22 @@ def binwalk():
     call(["wsl.exe","-d","Ubuntu","-u","root","--exec","apt-get","install","-y","--no-install-recommends","cargo","build-essential","pkg-config","libfontconfig1-dev","liblzma-dev","libssl-dev","squashfs-tools","device-tree-compiler","cpio","unzip"])
     call(["wsl.exe","-d","Ubuntu","-u","root","--exec","cargo","install","--locked","--root","/usr/local","--version","3.1.0","binwalk"])
     if not version(["wsl.exe","-d","Ubuntu","-u","root","--exec","/usr/local/bin/binwalk","--version"],"3.1.0"):raise RuntimeError("Binwalk version check failed")
+def wabt():
+    dest=TOOLS/"wabt-1.0.42"
+    def ready(b):return all(version([b/(n+".exe"),"--version"],"1.0.42") for n in ("wasm-validate","wasm-objdump","wasm2wat"))
+    if ready(dest/"bin"):return
+    if dest.exists():raise RuntimeError("Existing incomplete WABT directory; move it aside before retrying.")
+    arc=download("wabt",TOOLS/"wabt-1.0.42-windows-x64.tar.gz")
+    with tempfile.TemporaryDirectory(dir=TOOLS) as td:
+        stage=Path(td)
+        with tarfile.open(arc,"r:gz") as t:t.extractall(stage,filter="data")
+        matches=list(stage.rglob("wasm-validate.exe"))
+        if len(matches)!=1 or not ready(matches[0].parent):raise RuntimeError("Unexpected WABT layout or version")
+        matches[0].parent.parent.rename(dest)
 def status():
     checks=[
+      ("WABT",lambda:all((TOOLS/"wabt-1.0.42/bin"/(n+".exe")).is_file() for n in ("wasm-validate","wasm-objdump","wasm2wat"))),
+      ("Babel parser",lambda:(REA/"node_modules/@babel/parser").is_dir()),
       ("Node",lambda:version([NODE/"node.exe","--version"],"v24.22.1")),
       ("REA",lambda:version([NODE/"node.exe",REA/"scripts/rea.mjs","--version"],"6.10.1")),
       ("JDK 25",lambda:bool(java_path())),
@@ -159,20 +174,22 @@ def status():
 def main():
     if getattr(sys,"frozen",False):
         import ctypes;ctypes.windll.kernel32.SetDllDirectoryW(None)
-    print("ReverseForge Dependency Setup 0.9.1\nEngine location:",ROOT)
+    print("ReverseForge Dependency Setup 0.10.0\nEngine location:",ROOT)
     if "--check" in sys.argv:status();return 0
     print("\nSeparate third-party tools, subject to their own licenses. Downloads can be large.")
     print("1. REA + Node (recommended for one-click analysis)")
     print("2. REA + Ghidra + Android + Frida + ImHex")
     print("3. All of the above + Binwalk / Ubuntu WSL (system changes, possible reboot)")
     print("4. Check existing dependencies only")
+    print("5. Web analysis engines (Node / REA / WABT; Microsoft Edge required)")
     print("0. Exit")
     choice=input("Choose setup [1/2/3/4/0]: ").strip()
     if choice=="4":status();return 0
-    if choice not in ("1","2","3"):return 0
+    if choice not in ("1","2","3","5"):return 0
     if input("Proceed with selected downloads and installations? [y/N]: ").strip().lower()!="y":return 0
     ROOT.mkdir(parents=True,exist_ok=True);TOOLS.mkdir(exist_ok=True)
     jobs=[("REA + Node",node_rea)]
+    if choice=="5":jobs.append(("WABT",wabt))
     if choice in ("2","3"):jobs += [("Ghidra + Java",ghidra),("Android tools",android),("Frida",frida),("ImHex",imhex)]
     if choice=="3":jobs.append(("Binwalk / WSL",binwalk))
     failures=[]

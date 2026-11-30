@@ -115,3 +115,7 @@ Open Performance settings under Analysis Engines. Choose Eco, Balanced, Performa
 ## Updates and portable use (v0.9.1)
 
 Use Help > Check for updates for a manual check. Help > Update check preference enables or disables automatic startup checks. The checker contacts the official GitHub release API only and never installs updates automatically. Portable ZIP users should extract all files and run Launch-Portable.cmd; analysis engines still need separate setup.
+
+## Web Intelligence (v0.10)
+
+Open Web Intelligence, enter an authorized URL, confirm authorization, and choose Automatic, Interactive, or Combined. Adaptive Intelligence is enabled by default. Interactive Adaptive includes responsive snapshots, graphics detection, optional visual and runtime coverage, and bounded JavaScript retries. In the separate browser use synthetic content to demonstrate workflows. Finish recording to analyze captured scripts and export evidence. The progress bar is indeterminate; elapsed time and current stage are shown. Open report folder for the full web-handoff.zip, review before sharing. Scope is restricted to authorized origins; blocked resources can change the observed behavior. No backend recovery or guaranteed reproduction. The Help > Getting started / readiness screen opens optional Dependency Setup. See WEB_ANALYSIS.md for limits and manual preferences.

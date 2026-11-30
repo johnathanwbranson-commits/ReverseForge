@@ -11,7 +11,9 @@ import feature_evidence as FE
 import oneclick as OC
 import performance as P
 import update_check as U
+from web_workspace import WebWorkspace
 import webbrowser
+import first_run
 
 BG="#0b1220"; PANEL="#121e2f"; CARD="#19283c"; INK="#e3edf8"; MUTED="#90a6bc"; ACC="#4cc9d8"; GREEN="#7ce1ad"; WARN="#f4c47e"
 FONT="Segoe UI"; MONO="Consolas"
@@ -34,10 +36,12 @@ class Forge(tk.Tk):
         self.style.map("TNotebook.Tab",background=[("selected",CARD)],foreground=[("selected",ACC)])
         self.style.configure("TScrollbar",background=CARD,troughcolor=PANEL,bordercolor=PANEL,arrowcolor=MUTED)
         self.style.configure("Horizontal.TProgressbar",background=ACC,troughcolor=PANEL,bordercolor=PANEL)
+        self.web_workspace=None
         self.build()
         menu=tk.Menu(self);help_menu=tk.Menu(menu,tearoff=False)
         help_menu.add_command(label='Check for updates',command=lambda:self.check_updates(True))
         help_menu.add_command(label='Update check preference',command=self.update_preferences)
+        help_menu.add_command(label='Getting started / readiness',command=lambda:first_run.show(self))
         help_menu.add_command(label='Dependency setup',command=self.dependency_setup)
         help_menu.add_command(label='Project website',command=lambda:webbrowser.open('https://johnathanwbranson-commits.github.io/ReverseForge/'))
         menu.add_cascade(label='Help',menu=help_menu);self.config(menu=menu)
@@ -50,7 +54,15 @@ class Forge(tk.Tk):
         self.update_running=False
         if "--smoke" not in sys.argv:
             self.after(1200,self.offer_update_check)
+            if not (E.WORK/"getting-started-seen").exists():self.after(600,lambda:first_run.show(self))
         self.after(250,self.poll_update_check)
+
+    def open_web(self):
+        if self.busy:
+            messagebox.showinfo("Analysis running","Finish the existing artifact analysis first.");return
+        if self.web_workspace and self.web_workspace.winfo_exists():
+            self.web_workspace.lift();return
+        self.web_workspace=WebWorkspace(self)
 
     def update_preferences(self):
         enabled=messagebox.askyesno("Update checks","Allow ReverseForge to check the public GitHub release API at startup? No analyzed files or reports are sent. You can always check manually.")
@@ -119,6 +131,7 @@ class Forge(tk.Tk):
         self.bind_all("<MouseWheel>",wheel,add="+")
         self.label(left,"ARTIFACT WORKSPACE",10,MUTED,bold=True).pack(fill="x",pady=(4,7))
         self.button(left,"＋  Open artifact",self.open_file,True)
+        self.button(left,"Website / Web App Analysis",self.open_web,primary=True)
         self.button(left,"Recent artifacts",self.open_recent)
         self.button(left,"Fingerprint & overview",self.overview,job=True)
         self.button(left,"Extract printable strings",self.strings,job=True)
@@ -235,6 +248,8 @@ class Forge(tk.Tk):
         return not self.busy
 
     def task(self,title,tab,fn,after=None):
+        if self.web_workspace and self.web_workspace.running:
+            messagebox.showinfo("Web analysis running","Finish the web recording first.");return
         if self.busy:return
         self.busy=True;self.status.config(text="RUNNING  |  "+title,fg=ACC);self.progress.start(12)
         for b in self.job_buttons:b.config(state="disabled")
@@ -579,6 +594,8 @@ class Forge(tk.Tk):
             try:E.make_report(self.info,self.sections,p);self.log("Report saved: "+p)
             except OSError as e:messagebox.showerror("Report error",str(e))
     def close(self):
+        if self.web_workspace and self.web_workspace.running:
+            messagebox.showinfo("Web analysis running","Finish the web recording before closing.");return
         if self.busy:
             messagebox.showinfo("Analysis running","An analysis is active. Close after it finishes.");return
         self.destroy()
@@ -586,6 +603,9 @@ class Forge(tk.Tk):
 if __name__=="__main__":
     if getattr(sys,"frozen",False):
         import ctypes;ctypes.windll.kernel32.SetDllDirectoryW(None)
+    if "--web-smoke" in sys.argv:
+        import web_smoke
+        sys.exit(web_smoke.run(sys.argv[sys.argv.index("--web-smoke")+1]))
     app=Forge()
     if "--smoke" in sys.argv:
         app.update_idletasks()

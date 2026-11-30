@@ -1,0 +1,20 @@
+PackageIdentifier: ReverseForge.ReverseForge
+PackageVersion: 0.10.0
+PackageLocale: en-US
+Publisher: ReverseForge contributors
+PublisherUrl: https://github.com/johnathanwbranson-commits/ReverseForge
+PackageName: ReverseForge
+PackageUrl: https://github.com/johnathanwbranson-commits/ReverseForge
+License: MIT
+LicenseUrl: https://github.com/johnathanwbranson-commits/ReverseForge/blob/main/LICENSE
+ShortDescription: Desktop frontend for REA and software analysis handoffs for coding agents.
+Description: ReverseForge coordinates selected REA workflows and supporting analysis engines in a Windows desktop application. External engines require separate setup.
+Tags:
+- reverse-engineering
+- binary-analysis
+- developer-tools
+- ghidra
+- coding-agents
+ReleaseNotesUrl: https://github.com/johnathanwbranson-commits/ReverseForge/releases/tag/v0.10.0
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

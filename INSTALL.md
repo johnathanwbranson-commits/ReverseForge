@@ -2,7 +2,7 @@
 
 ## Packaged Windows installation
 
-Download the x64 EXE from GitHub Releases and compare its SHA-256 with the release checksum. The installer is unsigned; no signing certificate is bundled. It installs per-user, includes Python and the core libraries, and offers a console-based Dependency Setup utility. Choose 1 for Node/REA, 2 for the desktop engines, or 3 for all engines plus Ubuntu WSL/Binwalk. Confirm before downloads. Winget, internet access, adequate disk space, and administrator approval or a reboot may be needed for optional engines. Rerun Dependency Setup from Start or the app after a reboot. Existing installations are reused when checks pass. Fresh installations of every external engine have not been validated. Use the manual setup below if an engine fails.
+Download the x64 EXE from GitHub Releases and compare its SHA-256 with the release checksum. The installer is unsigned; no signing certificate is bundled. It installs per-user, includes Python and the core libraries, and offers a console-based Dependency Setup utility. Choose 1 for Node/REA, 2 for the desktop engines, 3 for all desktop engines plus Ubuntu WSL/Binwalk, or 5 for web analysis engines (Node/REA/WABT). The first-run readiness wizard lists available capabilities and links to setup. Confirm before downloads. Winget, internet access, adequate disk space, and administrator approval or a reboot may be needed for optional engines. Rerun Dependency Setup from Start or the app after a reboot. Existing installations are reused when checks pass. Fresh installations of every external engine have not been validated. Use the manual setup below if an engine fails.
 
 ## Core (source)
 
@@ -10,11 +10,15 @@ Windows 10/11 x64, Python 3.13 with Tcl/Tk.
 
 ```powershell
 py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-web.txt
 .\.venv\Scripts\python.exe reverseforge.py
 ```
 
 Double-click Launch-ReverseForge.cmd after setup. Smoke test: run reverseforge.py with --smoke using the virtual environment.
+
+## Web Intelligence
+
+The packaged edition includes Playwright and Pillow but uses the installed Microsoft Edge browser (Windows x64). Select option 5 in Dependency Setup for the pinned Node/REA and WABT tools. Node and the Babel parser supplied with REA are needed for JavaScript syntax analysis; WABT is optional for REA WebAssembly inspection. The built-in structural WebAssembly parser works without WABT. The wizard's readiness status checks local file availability, not every tool's execution. See [WEB_ANALYSIS.md](WEB_ANALYSIS.md).
 
 ## Optional engines
 
@@ -22,6 +26,7 @@ Install separately from official sources. Development versions below are not nec
 
 | Engine | Version | Source |
 |---|---|---|
+| WABT | 1.0.42 | https://github.com/WebAssembly/wabt |
 | REA | 6.10.1 | https://github.com/morluto/rea |
 | Node | 24.22.1 | https://nodejs.org/ |
 | Ghidra | 12.2 | https://github.com/NationalSecurityAgency/ghidra |

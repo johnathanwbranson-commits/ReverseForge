@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.10.0
+
+- Web Intelligence workspace: automatic, interactive and combined authorized browser-side observations.
+- Adaptive script budget escalation, anonymous structural JavaScript inventories, responsive layouts and bounded graphics/visual/runtime evidence.
+- Behavior-supported feature candidates, anonymous storage shape samples, structured ZIP exports and independent implementation proposals.
+- Optional WABT setup and REA WebAssembly provider; persistent non-sensitive preferences.
+- First-run readiness wizard, web analysis progress and elapsed-time indicators.
+- Bundled Playwright driver, Pillow and JavaScript helper; separate external engines and Microsoft Edge remain required. No guarantee of complete source recovery or exact reproduction.
+
+
 ## v0.9.1 - Accessibility update
 
 - Manual and opt-in startup update checks.

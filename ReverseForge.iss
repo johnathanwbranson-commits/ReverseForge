@@ -1,5 +1,5 @@
 #define AppName "ReverseForge"
-#define AppVersion "0.9.1"
+#define AppVersion "0.10.0"
 [Setup]
 AppId={{D3944EBC-A17D-4E97-A61B-8457798B6722}
 AppName={#AppName}
@@ -13,7 +13,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 OutputDir=release
-OutputBaseFilename=ReverseForge-Setup-0.9.1-x64
+OutputBaseFilename=ReverseForge-Setup-0.10.0-x64
 SetupIconFile=reverseforge.ico
 UninstallDisplayIcon={app}\ReverseForge.exe
 Compression=lzma2
@@ -31,6 +31,7 @@ Source: "dist\ReverseForge\*"; DestDir: "{app}"; Flags: ignoreversion recursesub
 Source: "dist\DependencySetup\*"; DestDir: "{app}\DependencySetup"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "USER_MANUAL.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "WEB_ANALYSIS.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "INSTALL.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "third-party-notices\*"; DestDir: "{app}\third-party-notices"; Flags: ignoreversion recursesubdirs createallsubdirs
