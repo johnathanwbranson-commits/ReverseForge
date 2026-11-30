@@ -37,3 +37,4 @@ finish_v09.py
 promote_repo.py
 demo_capture.py
 capture_assets.ps1
+capture_assets.py

@@ -12,6 +12,12 @@ The main purpose is to bridge the gap between reverse engineering and AI-assiste
 
 ReverseForge is a frontend and orchestration layer, not a replacement for REA or its analysis engines. It integrates selected REA workflows rather than exposing every REA command or MCP tool.
 
+[![Windows CI](https://github.com/johnathanwbranson-commits/ReverseForge/actions/workflows/windows-ci.yml/badge.svg)](https://github.com/johnathanwbranson-commits/ReverseForge/actions/workflows/windows-ci.yml)
+
+## Application screenshot
+
+![ReverseForge v0.9.0 inspecting the 7-Zip file manager](docs/assets/overview.png)
+
 ## Download
 
 [**Download ReverseForge v0.9.0 for Windows x64**](https://github.com/johnathanwbranson-commits/ReverseForge/releases/download/v0.9.0/ReverseForge-Setup-0.9.0-x64.exe)
