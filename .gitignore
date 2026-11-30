@@ -38,3 +38,4 @@ promote_repo.py
 demo_capture.py
 capture_assets.ps1
 capture_assets.py
+build_website.py
