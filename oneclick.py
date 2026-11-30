@@ -4,6 +4,7 @@ from pathlib import Path
 import engine as E
 import evidence_pack as EP
 import feature_evidence as FE
+import deep_evidence as DE
 from handoff import build_report
 
 STATIC=[
@@ -49,6 +50,10 @@ def inspect_job(folder,sha):
             if key in seen:continue
             seen.add(key)
             if m.get("operation")=="inspect_analysis_view" and rows:continue
+            if m.get("operation")=="inspect_artifact":
+                n=x.get("normalized_result") or {}
+                rows.append("REA root artifact inspection | "+str(m.get("evidence_id"))+"\nCoverage: "+json.dumps(n.get("coverage",{}))+"\nLimitations: "+"; ".join(n.get("limitations",[]))+"\nRoot format: "+str((n.get("subject") or {}).get("root_format")))
+                return "\n".join(rows)
             rows.append(EP.summarize(x))
             if len(rows)>=8:break
         if rows:return "\n\n".join(rows)
@@ -61,7 +66,7 @@ def run(path,info=None,deep=False):
     if not info.get("sha256"):raise ValueError("Fingerprint is missing.")
     j=E.M.current(); runfolder=E.job_dir("one-click")
     EP.write_manifest(runfolder,info,"one-click")
-    sections={};ledger=[]; planned=["Fingerprint verification","Dependency inventory","Feature interface categorization"]+[name for _,name in STATIC]+(["Ghidra native overview"] if deep else [])+["Generate handoff"]
+    sections={};ledger=[]; planned=["Fingerprint verification","Dependency inventory","Feature interface categorization","Related binaries and dynamic loading clues","Relevant printable strings","Menu and dialog resources"]+[name for _,name in STATIC]+(["Ghidra procedure, call graph and string analysis"] if deep else [])+["Generate handoff"]
     total=len(planned); completed=0; stopped=False
     report_path=runfolder/(re.sub(r"[^A-Za-z0-9_.-]+","-",p.stem)[:70]+"-development-handoff.txt")
     # Include prior user-created experiments and observations, not duplicates of current inspections.
@@ -83,7 +88,10 @@ def run(path,info=None,deep=False):
         run_notes="\n".join(x["status"]+" | "+x["step"]+(" | "+x["detail"] if x["detail"] else "") for x in ledger)
         if not deep:run_notes+="\nNOT REQUESTED | Ghidra deep analysis (optional, authorized targets only)"
         run_notes+="\nNOT AUTOMATED | Runtime behavior, hardware compatibility, user-created input/output experiments and exact algorithms."
-        ordered={"One-click run coverage":run_notes,**sections}
+        ordered={"One-click run coverage":run_notes,"Application-specific development roadmap":DE.roadmap(sections)}
+        priority=["Ghidra procedure, call graph and string analysis","Related binaries and dynamic loading clues","Menu and dialog resources","Relevant printable strings","Feature interface categorization","Feature investigation: automatically categorized interfaces"]
+        ordered.update({k:sections[k] for k in priority if k in sections})
+        ordered.update({k:v for k,v in sections.items() if k not in ordered})
         text=build_report(p.stem,"Independent implementation / interoperability investigation","Not supplied — derive proposed requirements from verified observations only.","","",info,ordered,[])
         report_path.write_text(text,encoding="utf-8")
         return text
@@ -110,7 +118,35 @@ def run(path,info=None,deep=False):
             FE.save_finding(info,"Feature investigation: automatically categorized interfaces",sections["Feature investigation: automatically categorized interfaces"],"feature")
             end("Feature interface categorization","PASS")
         else:end("Feature interface categorization","SKIPPED","Dependency scan unavailable")
-        ops=STATIC+([("analyze","Ghidra native overview")] if deep else [])
+        def static_stage(label,fn):
+            E.M.check_cancel();begin(label)
+            try:
+                summary,detail=fn()
+                sections[label]=summary
+                end(label,"PASS",detail)
+            except InterruptedError:raise
+            except Exception as ex:end(label,"INCOMPLETE",str(ex))
+        def related_stage():
+            summary,record=DE.related(p,runfolder)
+            return summary,f"{len(record['inspected'])} related candidates inspected (see individual status)"
+        def resource_stage():
+            record=DE.resource_inventory(p)
+            (runfolder/"ui-resources.json").write_text(json.dumps(record,indent=2,ensure_ascii=False),encoding="utf-8")
+            rows=record["templates"]
+            lines=["Resource counts: "+json.dumps(record["type_counts"]),record["limits"]]
+            for x in rows:
+                if x["type"] in ("menu","dialog"):
+                    compact=dict(x)
+                    if "control_details" in compact:
+                        compact["control_examples"]=compact.pop("control_details")[:12]
+                    lines.append(json.dumps(compact,ensure_ascii=False))
+            strings=[s for x in rows if x["type"]=="string table" for s in x.get("relevant_labels",[])]
+            lines.append("Relevant string table labels: "+" | ".join(dict.fromkeys(strings[:60])))
+            return "\n".join(lines),f"{len(rows)} template variants indexed"
+        static_stage("Related binaries and dynamic loading clues",related_stage)
+        static_stage("Relevant printable strings",lambda:(DE.static_strings(p,runfolder),"Grouped by observed feature terms"))
+        static_stage("Menu and dialog resources",resource_stage)
+        ops=STATIC
         for op,label in ops:
             E.M.check_cancel();begin(label)
             f=E.job_dir("one-click-"+op);EP.write_manifest(f,info,op)
@@ -131,6 +167,17 @@ def run(path,info=None,deep=False):
                     end(label,"CANCELLED" if j and j.cancel.is_set() else "INCOMPLETE",detail if status!="Exit code: 0" else "No matching structured evidence")
             except InterruptedError:raise
             except Exception as ex:end(label,"FAILED",str(ex))
+        if deep:
+            E.M.check_cancel();label="Ghidra procedure, call graph and string analysis";begin(label)
+            f=E.job_dir("one-click-native-inventory");EP.write_manifest(f,info,"native-inventory")
+            try:
+                result=DE.native_inventory(p,f)
+                sections[label]=result["summary"]
+                FE.save_finding(info,"Ghidra procedure relationships and string references",result["summary"],"native")
+                (runfolder/"native-summary.json").write_text(json.dumps({"counts":result["counts"],"groups":result["groups"],"partial":result["partial"],"local_job":f.name},indent=2),encoding="utf-8")
+                end(label,"INCOMPLETE" if result["partial"] else "PASS",f'{result["counts"]["functions"]} procedures; {result["counts"]["edges"]} direct relationships; {result["counts"]["strings"]} defined strings')
+            except InterruptedError:raise
+            except Exception as ex:end(label,"CANCELLED" if j and j.cancel.is_set() else "INCOMPLETE",str(ex))
         E.M.check_cancel()
     except InterruptedError:
         stopped=True

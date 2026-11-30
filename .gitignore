@@ -24,3 +24,9 @@ release/
 third-party-notices/
 *.spec
 prepare_release.py
+
+prepare_v08.py
+fix_v08.py
+fix_resource_v08.py
+combine_benchmark_v08.py
+release_docs_v08.py

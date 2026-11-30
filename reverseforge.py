@@ -79,7 +79,7 @@ class Forge(tk.Tk):
         self.label(left,"ANALYSIS ENGINES",10,MUTED,bold=True).pack(fill="x",pady=(14,6))
         self.button(left,"▶  ONE-CLICK ANALYSIS",self.one_click,True,job=True)
         self.deep_auto=tk.BooleanVar(value=False)
-        tk.Checkbutton(left,text="Include Ghidra (authorized code)",variable=self.deep_auto,bg=PANEL,fg=INK,selectcolor=BG,activebackground=PANEL,activeforeground=INK,font=(FONT,9),wraplength=210,justify="left").pack(anchor="w",pady=(1,5))
+        tk.Checkbutton(left,text="Include Ghidra function analysis",variable=self.deep_auto,bg=PANEL,fg=INK,selectcolor=BG,activebackground=PANEL,activeforeground=INK,font=(FONT,9),wraplength=210,justify="left").pack(anchor="w",pady=(1,5))
         self.button(left,"Collect development evidence",self.collect_evidence,job=True)
         self.button(left,"Dependency scanner",self.dependencies,job=True)
         self.button(left,"Feature investigation",self.feature_investigation,job=True)
@@ -450,7 +450,7 @@ class Forge(tk.Tk):
         if "Windows PE" not in self.info.get("kind",""):
             messagebox.showinfo("One-click analysis","Select a native Windows EXE or DLL. This workflow is not for APKs or firmware.");return
         deep=self.deep_auto.get()
-        if deep and not messagebox.askyesno("Authorized deep analysis","Run Ghidra on code you own or have authorization to inspect? This can take considerable time. Static inspection does not execute the target."):
+        if deep and not messagebox.askyesno("Authorized deep analysis","Analyze procedures, direct call relationships and string references with Ghidra? Use only authorized code. This may take considerable time; the target is not executed."):
             return
         p=self.path;info=dict(self.info)
         def done(result):

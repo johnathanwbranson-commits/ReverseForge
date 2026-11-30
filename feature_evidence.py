@@ -6,10 +6,11 @@ import engine as E
 import pefile
 
 CATEGORIES={
- "Graphics / UI":r"qt[56]|qtcore|qtgui|qtwidgets|opengl|d3d|direct2d|gdi32|gdiplus|user32|dwrite|freetype",
+ "Archive / compression":r"\b(?:7z|zip|archive|compress|lzma|deflate|bzip2|gzip|crc32)\b|GetNumberOfFormats|GetHandlerProperty|CreateEncoder|CreateDecoder",
+ "Graphics / UI":r"qt[56]|qtcore|qtgui|qtwidgets|comctl32|comdlg32|imagelist|opengl|d3d|direct2d|gdi32|gdiplus|user32|dwrite|freetype",
  "Image processing / vector tracing":r"potrace|opencv|libpng|jpeg|tiff|webp|bitmap|raster|dither|trace|image|cairo|clipper",
  "Device discovery / communication":r"ftdi|ftd2|^ft_|usb|setupapi|cfgmgr|serial|comport|hid\.dll|uart|baud",
- "Networking":r"winsock|ws2_32|winhttp|wininet|qtnetwork|curl|socket|tcp|udp",
+ "Networking":r"wnet|mpr\.dll|winsock|ws2_32|winhttp|wininet|qtnetwork|curl|socket|tcp|udp",
  "Storage / file formats":r"sqlite|xml|json|zlib|zip|archive|file|filesystem",
  "Geometry / toolpaths":r"bezier|polygon|geometry|toolpath|gcode|offsetpath|hatch|engrave|grbl|ruida|laser",
  "Runtime / platform":r"vcruntime|msvcp|ucrt|kernel32|kernelbase|ntdll|api-ms-win|advapi",
@@ -184,5 +185,5 @@ def roadmap(sections,samples,observations,constraints):
        "- Input/output: "+("controlled comparison available" if "experiment" in names else "compare original user-created input and output files"),
        "- Examples: "+("user-created samples attached" if samples else "no samples attached"),
        "- Behavior: "+("user notes supplied; validate against examples" if observations.strip() else "no user-observed behavior recorded"),
-       "- Hardware / compatibility: "+("constraints supplied; confirm against documentation" if constraints.strip() else "controller/platform/interface requirements missing"),
+       "- Hardware / compatibility: "+("constraints supplied; confirm against documentation" if constraints.strip() else "platform/API/file-format requirements missing"),
        "- Implementation: design original modules; use verified interfaces and acceptance tests. Static symbols alone do not establish algorithms or reachability."])

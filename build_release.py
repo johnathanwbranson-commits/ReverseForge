@@ -27,11 +27,11 @@ def notices():
     (dest/"README.txt").write_text("ReverseForge uses the separately licensed Python runtime, Tcl/Tk, psutil, pefile and PyInstaller bootloader. See the accompanying notices. Analysis engines are downloaded separately, not bundled; their upstream terms apply.\n",encoding="utf-8")
 def main():
     notices()
-    run(sys.executable,"-m","PyInstaller","--noconfirm","--clean","--onedir","--windowed","--name","ReverseForge","--icon","reverseforge.ico","--add-data","reverseforge.ico;.","reverseforge.py")
+    run(sys.executable,"-m","PyInstaller","--noconfirm","--clean","--onedir","--windowed","--name","ReverseForge","--icon","reverseforge.ico","--add-data","reverseforge.ico;.","--add-data","ReverseForgeInventory.java;.","reverseforge.py")
     run(sys.executable,"-m","PyInstaller","--noconfirm","--clean","--onedir","--console","--name","DependencySetup","--icon","reverseforge.ico","setup_dependencies.py")
     candidates=[Path(os.environ["LOCALAPPDATA"])/"Programs/Inno Setup 6/ISCC.exe",Path("C:/Program Files (x86)/Inno Setup 6/ISCC.exe"),Path("C:/Program Files/Inno Setup 6/ISCC.exe")]
     iscc=next((p for p in candidates if p.is_file()),None)
     if not iscc:raise RuntimeError("Install Inno Setup 6")
     run(iscc,"ReverseForge.iss")
-    print("Installer built:",ROOT/"release/ReverseForge-Setup-0.7.0-x64.exe")
+    print("Installer built:",ROOT/"release/ReverseForge-Setup-0.8.0-x64.exe")
 if __name__=="__main__":main()

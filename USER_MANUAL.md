@@ -1,6 +1,6 @@
 # ReverseForge User Manual
 
-Version 0.7.0 | Windows desktop | Preview release
+Version 0.8.0 | Windows desktop | Preview release
 
 ## 1. Introduction
 
@@ -39,12 +39,12 @@ Workspace folders contain outputs, manifests and extracted artifacts. Logs and r
 For a supported native Windows PE executable or DLL:
 
 1. Open the file and wait for fingerprinting to finish.
-2. Optionally check **Include Ghidra (authorized code)** if you have permission to run deep analysis. It is off by default.
+2. Optionally check **Include Ghidra function analysis** if you have permission to run deep analysis. It is off by default.
 3. Click **ONE-CLICK ANALYSIS**.
 4. Watch the stage counter in **Live monitor**.
 5. Review the automatically opened report. Copy it, save review edits, or open its containing folder.
 
-The pipeline verifies the file hash, scans dependencies, categorizes observed interfaces, and runs REA artifact, import, export, resource and binary metadata inspections. Optional Ghidra analysis adds a native overview. The last stage saves a development-handoff text file and a JSON stage ledger. Failed or skipped stages are explicitly identified. Cancellation preserves completed observations and generates a partial handoff when possible.
+The pipeline verifies the file hash, scans dependencies, categorizes observed interfaces, and runs REA artifact, import, export, resource and binary metadata inspections. Optional Ghidra analysis indexes procedures, direct call relationships, and defined strings with function references in one headless session. Related components (up to eight immediate siblings) are inspected statically, not recursively decompiled. Standard and extended menu trees and dialog controls are parsed where supported, and DLL name literals are reported as dynamic loading candidates. Ranked function follow-ups and an application-specific roadmap prioritize observed evidence; they do not prove runtime behavior. The last stage saves a development-handoff text file and a JSON stage ledger. Detailed native inventory JSONL, related-binary JSON, and resource JSON remain in the local workspace. The native pass caps collection at 25,000 procedures, 30,000 defined strings, and 150,000 direct relationships. Indirect calls and runtime behavior are not resolved by this pass. Failed or skipped stages are explicitly identified. Cancellation preserves completed observations and generates a partial handoff when possible.
 
 This is an evidence-collection workflow, not exhaustive decompilation. It does not infer an application's complete functionality, discover every algorithm, execute target code or automatically test hardware. A report may be useful even if a deep analysis fails.
 
@@ -78,7 +78,7 @@ REA artifact inspection, firmware regions and APK declarations can be invoked in
 
 External jobs show elapsed time, the configured limit, CPU usage (100% = one logical core), summed process working sets and detected subprocess count. Batch jobs also show the current stage. CPU and memory measurements cover observed Windows processes; WSL guest activity is not measured directly.
 
-The moving bar means work is pending; it is not a completion percentage. Some tools buffer output until completion. A warning after 60 seconds without meaningful CPU activity or output indicates possible inactivity, not a confirmed stall. Deep Ghidra analysis has a 900-second GUI limit and a default 750-second REA startup deadline. Large binaries can exceed either limit.
+The moving bar means work is pending; it is not a completion percentage. Some tools buffer output until completion. A warning after 60 seconds without meaningful CPU activity or output indicates possible inactivity, not a confirmed stall. The one-click Ghidra inventory uses a 650-second per-file analysis timeout and a 900-second outer limit; other REA Ghidra operations have a default 750-second startup deadline. Large binaries can exceed either limit.
 
 **Cancel analysis** requests termination of the observed process tree. Partial logs remain local. Detached or WSL workers can survive cancellation. Internal tasks cancel at supported checkpoints. Use the full-log or job-folder buttons for details. Do not close the application while analysis is running.
 

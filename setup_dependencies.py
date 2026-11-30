@@ -159,7 +159,7 @@ def status():
 def main():
     if getattr(sys,"frozen",False):
         import ctypes;ctypes.windll.kernel32.SetDllDirectoryW(None)
-    print("ReverseForge Dependency Setup 0.7.0\nEngine location:",ROOT)
+    print("ReverseForge Dependency Setup 0.8.0\nEngine location:",ROOT)
     if "--check" in sys.argv:status();return 0
     print("\nSeparate third-party tools, subject to their own licenses. Downloads can be large.")
     print("1. REA + Node (recommended for one-click analysis)")
