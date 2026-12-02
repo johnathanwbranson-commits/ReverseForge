@@ -2,7 +2,7 @@
 
 This is a milestone-based public development direction, not a delivery schedule. Releases require passing tests and reviewed packages.
 
-## Current stable: v0.11.0 - Deep Application Intelligence
+## Current stable: v0.11.1 - Deep Application Intelligence (branding patch)
 
 - Persistent local investigation projects, verified evidence copies, notes, comparison and searchable native/web relationship explorer.
 - Browser action-window function evidence, inline source-map provenance clues and native static category candidates.
@@ -33,6 +33,6 @@ This is a milestone-based public development direction, not a delivery schedule.
 
 ## Release policy
 
-Development takes place on focused branches and develop; main is stable source. Published tags and assets remain immutable. No automatic upload of investigation content; use authorized targets only. Current public release: [v0.11.0](https://github.com/johnathanwbranson-commits/ReverseForge/releases/tag/v0.11.0). See the [release process](docs/release-process.md).
+Development takes place on focused branches and develop; main is stable source. Published tags and assets remain immutable. No automatic upload of investigation content; use authorized targets only. Current public release: [v0.11.1](https://github.com/johnathanwbranson-commits/ReverseForge/releases/tag/v0.11.1). See the [release process](docs/release-process.md).
 
 Use [Discussions](https://github.com/johnathanwbranson-commits/ReverseForge/discussions) to propose a use case and [Issues](https://github.com/johnathanwbranson-commits/ReverseForge/issues) for reproducible problems.

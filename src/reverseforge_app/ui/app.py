@@ -21,10 +21,14 @@ FONT="Segoe UI"; MONO="Consolas"
 
 class Forge(tk.Tk):
     def __init__(self):
+        # A stable Windows app identity prevents the Python host icon from replacing ours.
+        if sys.platform=="win32":
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("ReverseForge.ReverseForge")
         super().__init__()
         self.title("ReverseForge | v"+E.VERSION+" | Software Intelligence Workbench")
         self.geometry("1320x850"); self.minsize(1020,650); self.configure(bg=BG)
-        try:self.iconbitmap(str(E.RESOURCES/"reverseforge.ico"))
+        try:self.iconbitmap(default=str(E.RESOURCES/"reverseforge.ico"))
         except tk.TclError:pass
         self.path=None; self.info={}; self.sections={}; self.hex_offset=0
         self.events=queue.Queue(); self.busy=False; self.job_buttons=[]; self.live_job=None; self.live_cache=None

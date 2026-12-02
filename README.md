@@ -1,6 +1,6 @@
 # ReverseForge
 
-![ReverseForge — Analyze. Understand. Build.](docs/assets/reverseforge-banner.svg)
+![ReverseForge — Analyze. Understand. Build.](docs/assets/reverseforge-banner.png)
 
 [![Latest release](https://img.shields.io/github/v/release/johnathanwbranson-commits/ReverseForge)](https://github.com/johnathanwbranson-commits/ReverseForge/releases/latest) [![MIT license](https://img.shields.io/github/license/johnathanwbranson-commits/ReverseForge)](LICENSE) [![Release downloads](https://img.shields.io/github/downloads/johnathanwbranson-commits/ReverseForge/total)](https://github.com/johnathanwbranson-commits/ReverseForge/releases) [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078d4)](INSTALL.md)
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.11.1 - Branding and Windows taskbar
+
+- New RF reverse-arrow emblem for application, executable, installer and desktop shortcuts.
+- Stable Windows AppUserModelID and inherited window icon.
+- Updated README banner, website favicon and social-preview artwork. Analysis engines unchanged.
+
 ## v0.11.0 - Deep Application Intelligence
 
 - Relationship intelligence: bounded two-anchor inference, high-fan-in hub candidates, feature-oriented action ranking, three-hop paths and module-scoped native handoff ZIPs.

@@ -1,6 +1,6 @@
 # ReverseForge User Manual
 
-Version 0.11.0 | Windows desktop
+Version 0.11.1 | Windows desktop
 
 ## 1. Introduction
 

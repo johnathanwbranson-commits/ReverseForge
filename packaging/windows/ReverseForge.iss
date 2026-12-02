@@ -43,10 +43,10 @@ Source: "docs\investigation-projects.md"; DestDir: "{app}"; DestName: "INVESTIGA
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "third-party-notices\*"; DestDir: "{app}\third-party-notices"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{group}\ReverseForge"; Filename: "{app}\ReverseForge.exe"
+Name: "{group}\ReverseForge"; Filename: "{app}\ReverseForge.exe"; AppUserModelID: "ReverseForge.ReverseForge"
 Name: "{group}\Dependency Setup"; Filename: "{app}\DependencySetup\DependencySetup.exe"
 Name: "{group}\User Manual"; Filename: "{app}\USER_MANUAL.md"
-Name: "{autodesktop}\ReverseForge"; Filename: "{app}\ReverseForge.exe"; Tasks: desktopicon
+Name: "{autodesktop}\ReverseForge"; Filename: "{app}\ReverseForge.exe"; Tasks: desktopicon; AppUserModelID: "ReverseForge.ReverseForge"
 [Run]
 Filename: "{app}\DependencySetup\DependencySetup.exe"; Description: "Configure analysis engines (recommended, internet required)"; Flags: postinstall nowait skipifsilent
 Filename: "{app}\ReverseForge.exe"; Description: "Launch ReverseForge"; Flags: postinstall nowait skipifsilent unchecked
