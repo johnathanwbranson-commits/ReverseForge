@@ -49,7 +49,7 @@ class InvestigationWorkspace(tk.Toplevel):
         self.feature_text=self.text_tab("Features & evidence")
         self.coverage_text=self.text_tab("Coverage & comparison")
         action=tk.Frame(self.tabs,bg=PANEL);self.tabs.add(action,text="Action-to-function evidence")
-        app.label(action,"Select an action window; double-click a function to navigate.",10,MUTED).pack(anchor="w",padx=8,pady=8)
+        app.label(action,"Select an action window; top 20 ranked retained candidates. Double-click to navigate.",10,MUTED).pack(anchor="w",padx=8,pady=8)
         action_body=ttk.Panedwindow(action,orient="vertical");action_body.pack(fill="both",expand=True,padx=8,pady=4)
         upper=tk.Frame(action_body,bg=PANEL);action_body.add(upper,weight=1)
         self.action_list=ttk.Treeview(upper,columns=("outcome","matches"),show="headings",height=7)
@@ -57,13 +57,20 @@ class InvestigationWorkspace(tk.Toplevel):
         sc=ttk.Scrollbar(upper,command=self.action_list.yview);sc.pack(side="right",fill="y");self.action_list.config(yscrollcommand=sc.set);self.action_list.pack(fill="both",expand=True)
         self.action_list.bind("<<TreeviewSelect>>",self.pick_action)
         bottom=tk.Frame(action_body,bg=PANEL);action_body.add(bottom,weight=2)
-        self.action_functions=ttk.Treeview(bottom,columns=("function","role","calls","idle"),show="headings",height=8)
-        for key,title,width in [("function","Function ID",125),("role","Semantic clue",220),("calls","Calls in sample",95),("idle","Also seen idle",95)]:
+        self.action_functions=ttk.Treeview(bottom,columns=("function","role","calls","idle","rank"),show="headings",height=8)
+        for key,title,width in [("function","Function ID",125),("role","Semantic clue",220),("calls","Calls in sample",95),("idle","Also seen idle",95),("rank","Rank score",75)]:
             self.action_functions.heading(key,text=title);self.action_functions.column(key,width=width,stretch=key=="role")
         sc=ttk.Scrollbar(bottom,command=self.action_functions.yview);sc.pack(side="right",fill="y");self.action_functions.config(yscrollcommand=sc.set);self.action_functions.pack(fill="both",expand=True)
         self.action_functions.bind("<Double-1>",self.open_action_function)
         ttk.Button(action,text="Explore selected function",command=self.open_action_function).pack(anchor="e",padx=8,pady=6)
         self.action_note=app.label(action,"Windows show temporal association only; background work may also execute.",9,MUTED);self.action_note.config(wraplength=700,justify="left");self.action_note.pack(anchor="w",padx=8,pady=(0,8))
+        relation=tk.Frame(self.tabs,bg=PANEL);self.tabs.add(relation,text="Relationship intelligence")
+        app.label(relation,"Subsystem candidates | direct anchors | bounded paths",11,ACC,bold=True).pack(anchor="w",padx=8,pady=8)
+        controls=tk.Frame(relation,bg=PANEL);controls.pack(fill="x",padx=8)
+        ttk.Button(controls,text="Inspect selected function / 3-hop paths",command=self.show_relationship).pack(side="left")
+        ttk.Button(controls,text="Export relationship JSON",command=self.export_relationship).pack(side="left",padx=8)
+        self.relation_text=tk.Text(relation,bg=BG,fg=INK,wrap="word",font=("Consolas",10),state="disabled")
+        scroll=ttk.Scrollbar(relation,command=self.relation_text.yview);scroll.pack(side="right",fill="y");self.relation_text.config(yscrollcommand=scroll.set);self.relation_text.pack(fill="both",expand=True,padx=8,pady=8)
         notes=tk.Frame(self.tabs,bg=PANEL);self.tabs.add(notes,text="Project notes")
         app.label(notes,"Local notes (not automatically exported)",10,MUTED).pack(anchor="w",pady=6,padx=8)
         self.notes_box=tk.Text(notes,bg=BG,fg=INK,wrap="word",insertbackground=INK);self.notes_box.pack(fill="both",expand=True,padx=8,pady=6)
@@ -95,7 +102,7 @@ class InvestigationWorkspace(tk.Toplevel):
         self.pid=self.project_rows[idx[0]]["id"];self.rid=None;self.graph=None;self.selected=None
         try:
             d=self.store.metadata(self.pid);self.notes_box.delete("1.0","end");self.notes_box.insert("1.0",d.get("notes",""))
-            self.refresh_runs();self.search();self.draw();self.refresh_actions();self.set_text(self.feature_text,"Select a saved run.");self.set_text(self.coverage_text,"Select a saved run.")
+            self.refresh_runs();self.search();self.draw();self.refresh_actions();self.show_relationship();self.set_text(self.feature_text,"Select a saved run.");self.set_text(self.coverage_text,"Select a saved run.")
             self.banner.config(text=d["name"]+" | Local project")
         except Exception as e:self.error(e)
     def refresh_runs(self,select=None):
@@ -133,7 +140,7 @@ class InvestigationWorkspace(tk.Toplevel):
         try:
             self.rid=self.run_rows[sel[0]]["id"];r,self.graph=self.store.load(self.pid,self.rid);self.selected=None
             groups=sorted({x["group"] for x in self.graph.nodes.values()});self.groups.config(values=["All groups"]+groups);self.group.set("All groups");self.query.set("")
-            self.search();self.draw();self.refresh_actions();self.detail.config(text="")
+            self.search();self.draw();self.refresh_actions();self.detail.config(text="");self.show_relationship()
             g=self.graph;lines=["FEATURE EVIDENCE — candidate claims only",""]
             for f in g.features:
                 lines.extend([f["name"]+" | "+f["confidence"],"Route: "+f["route"],f["evidence"],"Validation: "+f["validation"]])
@@ -148,18 +155,20 @@ class InvestigationWorkspace(tk.Toplevel):
         self.action_list.delete(*self.action_list.get_children());self.action_functions.delete(*self.action_functions.get_children())
         if not self.graph:return
         for row in self.graph.behaviors:
-            refs=row.get("function_observations",[])
+            refs=row.get("ranked_functions",row.get("function_observations",[]))
             self.action_list.insert("","end",iid=str(row["id"]),values=(str(row["id"])+". "+row["outcome"],len(refs)))
     def pick_action(self,event=None):
         self.action_functions.delete(*self.action_functions.get_children())
         selected=self.action_list.selection()
         if not selected or not self.graph:return
         row=self.graph.behaviors[int(selected[0])-1]
-        for obs in row.get("function_observations",[]):
+        for obs in row.get("ranked_functions",row.get("function_observations",[])):
             key=obs["id"]
             if key not in self.graph.nodes or self.action_functions.exists(key):continue
             node=self.graph.nodes[key]
-            self.action_functions.insert("","end",iid=key,values=(key,node["group"],obs.get("calls_in_sample"),"Yes" if obs["also_seen_idle"] else "Not sampled"))
+            rr=self.graph.intelligence()["functions"].get(key,{})
+            category=rr.get("category",node["group"])+" (related)" if rr.get("basis")=="relationship candidate" else node["group"]
+            self.action_functions.insert("","end",iid=key,values=(key,category,obs.get("calls_in_sample"),"Yes" if obs["also_seen_idle"] else "Not sampled",obs.get("rank_score","")))
     def open_action_function(self,event=None):
         selected=self.action_functions.selection()
         if not selected or not self.graph:return
@@ -169,7 +178,10 @@ class InvestigationWorkspace(tk.Toplevel):
         if self.graph is None:self.counts.config(text="No run selected");return
         g=self.graph;rows=g.search(self.query.get(),self.group.get())
         for i,n in enumerate(rows):
-            k=n["id"];iid=str(i);self.node_ids[iid]=k;self.tree.insert("","end",iid=iid,values=(n["name"]+" ["+k+"]",n["group"],len(g.incoming[k]),len(g.outgoing[k])))
+            k=n["id"];iid=str(i);self.node_ids[iid]=k
+            rr=g.intelligence()["functions"].get(k,{})
+            category=rr.get("category","")+" (related)" if rr.get("basis")=="relationship candidate" else n["group"]
+            self.tree.insert("","end",iid=iid,values=(n["name"]+" ["+k+"]",category,len(g.incoming[k]),len(g.outgoing[k])))
         self.counts.config(text=f"{len(g.nodes):,} nodes | {len(g.edges):,} relationships | {len(rows):,} shown (max 1,000)"+(" | partial / bounded" if g.partial or g.capped else ""))
     def pick_node(self,event=None):
         sel=self.tree.selection()
@@ -178,7 +190,7 @@ class InvestigationWorkspace(tk.Toplevel):
         if not self.graph or k not in self.graph.nodes:return
         self.selected=k;n=self.graph.nodes[k]
         self.detail.config(text=n["group"]+" | "+n["detail"]+" | Source: "+n["source"])
-        self.draw()
+        self.draw();self.show_relationship()
     def draw(self):
         c=self.canvas;c.delete("all")
         if not self.graph or not self.selected:
@@ -200,6 +212,24 @@ class InvestigationWorkspace(tk.Toplevel):
                 else:c.create_line(x0+width/2,y0,x-width/2,y,fill=MUTED,arrow="last")
                 box(key,x,y,CARD)
         box(k,x0,y0,"#23506a")
+    def show_relationship(self):
+        if not self.graph:self.set_text(self.relation_text,"Select a saved run.");return
+        from reverseforge_app.core import relationship_intelligence as RI
+        r=self.graph.intelligence()
+        lines=[r["limits"],"",f"Direct: {r['direct']} | Relationship candidates: {r['inferred']} | Unresolved: {r['unresolved']} | Utility/hub candidates: {r['hub_candidates']}", "", "Category groupings (not verified module boundaries):"]
+        for x in r["clusters"]:
+            lines.append(x["category"]+" | "+str(x["members"])+" members")
+            lines.append("  Ranked leads: "+", ".join(v["id"]+" ("+v["basis"]+")" for v in x["ranked_candidates"][:5]))
+        if self.selected:
+            lines.extend(["","Selected function: "+self.selected,json.dumps(r["functions"].get(self.selected,{}),indent=2),"","Bounded static relationship paths (direction relative to selected function):"])
+            lines.extend(x["direction"]+" "+str(x["distance"])+" hops: "+" > ".join(x["path"]) for x in RI.trace(self.graph,self.selected))
+        self.set_text(self.relation_text,"\n".join(lines))
+    def export_relationship(self):
+        if not self.graph:return
+        path=filedialog.asksaveasfilename(parent=self,defaultextension=".json",initialfile="relationship-intelligence.json",filetypes=[("JSON","*.json")])
+        if path:
+            try:J.atomic(Path(path),self.graph.intelligence());self.banner.config(text="Relationship candidates exported locally")
+            except Exception as e:self.error(e)
     def compare(self):
         sel=self.runs_box.curselection()
         if len(sel)!=2:messagebox.showinfo("Run comparison","Select exactly two saved runs using Ctrl-click.",parent=self);return

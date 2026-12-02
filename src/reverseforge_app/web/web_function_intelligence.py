@@ -4,6 +4,7 @@ No source text, URLs, function names or raw coverage offsets exported by this mo
 Source text is temporarily inspected in memory solely to verify SHA-256 identity.
 """
 import base64,bisect,collections,hashlib,json,re
+from reverseforge_app.core import relationship_intelligence as RI
 MAX_WINDOWS=180
 MAX_RANGES=80000
 MAX_PER_WINDOW=4000
@@ -90,14 +91,21 @@ class Runtime:
         for groups,refs in windows:
             # A polling window may contain multiple events; no single-handler attribution.
             for g in groups:by_group[g].update(refs)
+        semantic={};incoming=collections.Counter();outgoing=collections.Counter()
+        for s in scripts:
+            h=s["sha256"];a=s.get("ast",{})
+            for f in a.get("anonymous_functions",[]):semantic[(h,f["id"])]=f.get("semantic_label","unclassified")
+            for e in a.get("name_match_edges",[]):
+                incoming[(h,e["to"])]+=1;outgoing[(h,e["from"])]+=1
+        hubs={k for k,v in incoming.items() if v>=24 and v>=3*max(1,outgoing[k])}
         summaries=[]
         for gid,refs in sorted(by_group.items()):
             if not 1<=gid<=len(behavior):continue
-            ranked=sorted(refs.items(),key=lambda x:(x[0] in idle,-x[1],x[0]))
-            links=[{"script_sha256":digest,"function_id":fid,"calls_in_sample":count,"also_seen_idle":(digest,fid) in idle} for (digest,fid),count in ranked[:100]]
+            ranked=RI.rank_action(refs,list(by_group.values()),idle,semantic,hubs,RI.preferred_roles(behavior[gid-1]))
+            links=[{"script_sha256":digest,"function_id":fid,"calls_in_sample":count,"also_seen_idle":(digest,fid) in idle,"rank_score":score,"action_group_frequency":freq} for (digest,fid),count,score,freq in ranked[:100]]
             behavior[gid-1]["runtime_function_candidates"]=links
-            summaries.append({"behavior_group":gid,"matched_functions":len(refs),"not_seen_in_idle":sum(k not in idle for k in refs),"functions":links})
-        return {"status":"observed" if all_ids else "unmatched or unavailable","matched_range_observations":matched,"unmatched_range_observations":unmatched,"unique_executed_functions":len(all_ids),"idle_observed_functions":len(idle),"groups":summaries,"sample_windows":len(self.windows),"source_identity_checks":self.attempts,"capped":self.capped,"errors":self.errors,"limits":"Exact SHA-256 delivered-source match and exact UTF-16 function extent only. Polling windows may include unrelated work; absence in sampled idle windows does not prove action specificity. No direct event-handler identity inferred."}
+            summaries.append({"behavior_group":gid,"matched_functions":len(refs),"not_seen_in_idle":sum(k not in idle for k in refs),"functions":links,"shortlist":links[:20]})
+        return {"status":"observed" if all_ids else "unmatched or unavailable","matched_range_observations":matched,"unmatched_range_observations":unmatched,"unique_executed_functions":len(all_ids),"idle_observed_functions":len(idle),"groups":summaries,"ranking_limits":"Heuristic score contrasts full observed action windows, idle samples, semantic clues and hub degree; not a probability. Top 20 shortlist, up to 100 retained candidates per group.","sample_windows":len(self.windows),"source_identity_checks":self.attempts,"capped":self.capped,"errors":self.errors,"limits":"Exact SHA-256 delivered-source match and exact UTF-16 function extent only. Polling windows may include unrelated work; absence in sampled idle windows does not prove action specificity. No direct event-handler identity inferred."}
 
 B64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 VALUES={c:i for i,c in enumerate(B64)}

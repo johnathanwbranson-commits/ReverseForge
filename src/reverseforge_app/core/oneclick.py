@@ -6,6 +6,8 @@ from reverseforge_app.reports import evidence_pack as EP
 from reverseforge_app.engines import feature_evidence as FE
 from reverseforge_app.engines import deep_evidence as DE
 from reverseforge_app.engines import native_intelligence as NI
+from reverseforge_app.engines import module_intelligence as MI
+from reverseforge_app.core import investigations as J
 from reverseforge_app.core import performance as P
 from reverseforge_app.reports.handoff import build_report
 
@@ -67,9 +69,13 @@ def run(path,info=None,deep=False,settings=None):
     if not info:info=E.fingerprint(p)
     if "Windows PE" not in info.get("kind",""):raise ValueError("Select a Windows EXE or DLL.")
     if not info.get("sha256"):raise ValueError("Fingerprint is missing.")
-    j=E.M.current(); runfolder=E.job_dir("one-click")
+    import pefile
+    try:
+        pe=pefile.PE(str(p),fast_load=True);info["machine"]=hex(pe.FILE_HEADER.Machine);pe.close()
+    except (OSError,pefile.PEFormatError):pass
+    j=E.M.current(); runfolder=E.job_dir("one-click");root_inventory=None;module_inventories={}
     EP.write_manifest(runfolder,info,"one-click")
-    sections={"Performance configuration":P.describe(b)};ledger=[]; planned=["Fingerprint verification","Dependency inventory","Feature interface categorization","Related binaries and dynamic loading clues","Relevant printable strings","Menu and dialog resources"]+[name for _,name in STATIC]+(["Ghidra procedure, call graph and string analysis","Native function intelligence"] if deep else [])+(["Related DLL deep analysis"] if deep and b["related_deep"] else [])+["Generate handoff"]
+    sections={"Performance configuration":P.describe(b)};ledger=[]; planned=["Fingerprint verification","Dependency inventory","Feature interface categorization","Related binaries and dynamic loading clues","Relevant printable strings","Menu and dialog resources"]+[name for _,name in STATIC]+(["Ghidra procedure, call graph and string analysis","Native function intelligence"] if deep else [])+(["Related DLL deep analysis"] if deep and b["related_deep"] else [])+(["Relationship intelligence and module handoff"] if deep else [])+["Generate handoff"]
     total=len(planned); completed=0; stopped=False
     report_path=runfolder/(re.sub(r"[^A-Za-z0-9_.-]+","-",p.stem)[:70]+"-development-handoff.txt")
     # Include prior user-created experiments and observations, not duplicates of current inspections.
@@ -185,6 +191,7 @@ def run(path,info=None,deep=False,settings=None):
                 if not raw_path.is_file():end(label,"SKIPPED","No completed native inventory")
                 else:
                     if raw_path.stat().st_size>64*1024*1024:raise ValueError("Classification input exceeds 64 MiB")
+                    root_inventory=raw_path
                     intelligence=NI.classify_inventory(raw_path.read_bytes())
                     (runfolder/"native-intelligence.json").write_text(json.dumps(intelligence,indent=2),encoding="utf-8")
                     sections[label]=f'{intelligence["classified"]}/{intelligence["procedures"]} procedures with subsystem clues. Category counts: '+json.dumps(intelligence["category_counts"])+". "+intelligence["limits"]+" Detailed anonymous category references: native-intelligence.json."
@@ -194,25 +201,39 @@ def run(path,info=None,deep=False,settings=None):
         if deep and b["related_deep"]:
             E.M.check_cancel();label="Related DLL deep analysis";begin(label)
             rows=json.loads((runfolder/"related.json").read_text(encoding="utf-8"))["inspected"] if (runfolder/"related.json").is_file() else []
-            candidates=[x for x in rows if x.get("name","").lower().endswith(".dll") and "sha256" in x]
-            candidates.sort(key=lambda x:(0 if x["relationship"]=="static import" else 1 if "literal" in x["relationship"] else 2,-x.get("exports_count",0),x["name"]))
+            candidates=MI.prioritize({"inspected":rows},info.get("machine"))
+            candidates=[x for x in candidates if x["name"].lower().endswith(".dll") and x["architecture_match"]]
             candidates=candidates[:b["related_limit"]]
             def dll(row):
                 q=p.parent/row["name"]
                 if P.sha(q)!=row["sha256"]:raise ValueError("Related binary changed")
                 f=E.job_dir("related-native");EP.write_manifest(f,{"sha256":row["sha256"],"name":q.name},"native-inventory")
                 result=P.cached_native(q,f,b,DE.native_inventory,DE.summarize_native)
-                return {"summary":result["summary"],"partial":result["partial"],"cached":result.get("cached",False)}
+                return {"summary":result["summary"],"partial":result["partial"],"cached":result.get("cached",False),"inventory":f/"native-inventory.jsonl"}
             outputs=P.parallel([(x["name"],lambda x=x:dll(x)) for x in candidates],b["native_workers"],j)
             lines=[];good=0
             for x in candidates:
                 st,val=outputs[x["name"]]
                 if st=="PASS":
                     good+=not val["partial"]
+                    module_inventories[x["sha256"]]=val["inventory"]
                     lines.append(x["name"]+(" (cached)" if val["cached"] else "")+"\n"+val["summary"][:6000])
                 else:lines.append(x["name"]+": "+st+" "+str(val))
             sections[label]="\n\n".join(lines) or "No eligible DLL candidates."
             end(label,"PASS" if candidates and good==len(candidates) else "INCOMPLETE",f"{good}/{len(candidates)} selected DLL inventories completed")
+        if deep:
+            E.M.check_cancel();label="Relationship intelligence and module handoff";begin(label)
+            try:
+                related=json.loads((runfolder/"related.json").read_text(encoding="utf-8")) if (runfolder/"related.json").is_file() else {}
+                manifest=MI.package(runfolder,info,root_inventory,related,module_inventories)
+                if root_inventory:
+                    g=J.parse_native(J.raw_file(root_inventory));r=g.intelligence()
+                    J.atomic(runfolder/"relationship-intelligence.json",r)
+                    sections[label]=f'{r["direct"]} direct category clues; {r["inferred"]} relationship candidates; {r["unresolved"]} unresolved; {r["hub_candidates"]} hub candidates. '+r["limits"]+"\nSuggested follow-ups: "+", ".join(x["name"] for x in manifest["modules"][1:4])+"\nSee native-relationship-handoff.zip for module-scoped evidence."
+                    end(label,"INCOMPLETE" if g.partial or g.capped else "PASS",f'{r["inferred"]} graph-supported candidates; {len(manifest["modules"])} module records')
+                else:end(label,"INCOMPLETE","Module metadata only; root inventory unavailable")
+            except InterruptedError:raise
+            except Exception as ex:end(label,"INCOMPLETE","Relationship package unavailable: "+type(ex).__name__)
         E.M.check_cancel()
         if P.sha(p)!=info["sha256"]:raise ValueError("Target changed during analysis; discard report and rerun.")
     except InterruptedError:

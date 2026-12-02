@@ -2,6 +2,8 @@
 
 ## v0.11.0 (development preview; not released)
 
+- Relationship intelligence: bounded two-anchor inference, high-fan-in hub candidates, feature-oriented action ranking, three-hop paths and module-scoped native handoff ZIPs.
+
 - Local investigation projects with immutable copied evidence sessions, integrity verification, duplicate detection and local notes.
 - Searchable web/native function explorer, direct incoming/outgoing graph navigation, feature evidence and run comparison.
 - Import structured web evidence/ZIP or native inventory JSONL; connect completed browser runs and matching native one-click inventories to projects.

@@ -28,6 +28,9 @@ Initial project/explorer implementation is on develop only; not part of the stab
 - [ ] Evidence-linked feature investigation and incremental analysis; validate an independent archive-manager implementation against a native handoff.
 - [ ] Validate large inventories, project persistence, packaged application and regression tests before releasing.
 
+- [x] Initial relationship intelligence preview: graph-based candidate inference, action ranking, related-module priority and unified native evidence ZIP.
+- [ ] Validate inferred categories against known implementations; test multi-DLL deep analysis and final packages.
+
 ## v0.12.0 — Dynamic Intelligence (planned)
 
 - [ ] Expand authorized native runtime observations: process, file and registry activity, with explicit consent and bounded collection.

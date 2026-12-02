@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import collections,hashlib,json,os,re,tempfile,uuid,zipfile
 from reverseforge_app.core import engine as E
 from reverseforge_app.engines import native_intelligence as NI
+from reverseforge_app.core import relationship_intelligence as RI
 
 MAX_BYTES=64*1024*1024
 MAX_NODES=30000
@@ -51,7 +52,7 @@ def evidence_input(path):
 class Graph:
     def __init__(self,kind):
         self.kind=kind;self.nodes={};self.edges=set();self.incoming=collections.defaultdict(set);self.outgoing=collections.defaultdict(set)
-        self.capped=False;self.partial=False;self.features=[];self.coverage=[];self.scripts=[];self.behaviors=[]
+        self.relationships=None;self.capped=False;self.partial=False;self.features=[];self.coverage=[];self.scripts=[];self.behaviors=[]
     def node(self,key,name,group,detail="",source=""):
         if key in self.nodes:return
         if len(self.nodes)>=MAX_NODES:self.capped=True;return
@@ -66,12 +67,16 @@ class Graph:
                 "supported":sum(x.get("confidence")=="behavior-supported candidate" for x in self.features),
                 "scripts":len(self.scripts),"partial":self.partial or self.capped,
                 "groups":dict(collections.Counter(n["group"] for n in self.nodes.values()))}
+    def intelligence(self):
+        if self.relationships is None:self.relationships=RI.analyze(self)
+        return self.relationships
     def search(self,query="",group="All groups",limit=1000):
         q=query.casefold().split()
-        out=[]
+        out=[];relationships=self.intelligence()["functions"]
         for k,n in self.nodes.items():
-            if group!="All groups" and n["group"]!=group:continue
-            hay=" ".join(n.values()).casefold()
+            r=relationships.get(k,{})
+            if group!="All groups" and n["group"]!=group and r.get("category")!=group:continue
+            hay=(" ".join(n.values())+" "+r.get("category","")+" "+r.get("basis","")).casefold()
             if all(x in hay for x in q):
                 out.append(n)
                 if len(out)>=limit:break
@@ -115,6 +120,17 @@ def parse_web(raw):
                 observations.append({"id":key,"calls_in_sample":r.get("calls_in_sample") if type(r.get("calls_in_sample"))==int else None,"also_seen_idle":r.get("also_seen_idle") is True})
                 if "observed in action window" not in g.nodes[key]["detail"]:g.nodes[key]["detail"]=label(g.nodes[key]["detail"]+" | observed in action window",600)
         g.behaviors[i]["functions"]=links;g.behaviors[i]["function_observations"]=observations
+    # Older reports retain only the top 100 matches. Re-rank only those available.
+    rel=g.intelligence()["functions"]
+    semantic={k:r["category"] for k,r in rel.items() if r["basis"]!="unresolved"}
+    hubs={k for k,r in rel.items() if r["hub"]}
+    groups=[{o["id"] for o in b["function_observations"]} for b in g.behaviors if b["function_observations"]]
+    idle={o["id"] for b in g.behaviors for o in b["function_observations"] if o["also_seen_idle"]}
+    for b in g.behaviors:
+        obs={o["id"]:o for o in b["function_observations"]}
+        refs={k:max(0,min(1000000,o["calls_in_sample"] or 0)) for k,o in obs.items()}
+        ranks=RI.rank_action(refs,groups,idle,semantic,hubs,RI.preferred_roles({"outcome":b["outcome"],"active_tool_candidate":b["tool"]}))
+        b["ranked_functions"]=[dict(obs[k],rank_score=score,listed_group_frequency=freq) for k,_,score,freq in ranks[:20]]
     for x in seq(d.get("features"))[:1000]:
         x=obj(x);refs=[v for v in seq(x.get("behavior_groups")) if type(v)==int and 1<=v<=len(g.behaviors)]
         g.features.append({"name":label(x.get("candidate","")),"route":label(x.get("route","")),"confidence":label(x.get("confidence","candidate")),"evidence":label(x.get("evidence",""),600),"validation":label(x.get("validation",""),600),"groups":refs})

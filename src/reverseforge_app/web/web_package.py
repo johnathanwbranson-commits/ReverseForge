@@ -18,6 +18,11 @@ def write_package(folder,data):
       "coverage.json":{"status":data["status"],"ledger":data["ledger"],"limits":data["limits"],"observation_errors":data.get("observation_errors",0)}
     }
     if data.get("function_intelligence"):docs["function-intelligence.json"]=data["function_intelligence"]
+    from reverseforge_app.core import investigations as J
+    graph=J.parse_web(json.dumps(data).encode("utf-8"))
+    relationship=graph.intelligence()
+    docs["relationship-intelligence.json"]={**relationship,"retained_action_shortlists":[{"behavior_group":b["id"],"functions":b["ranked_functions"]} for b in graph.behaviors if b.get("ranked_functions")],"shortlist_limits":"Re-ranked from the retained candidate list; omitted matches are unavailable. Scores are heuristic, not probabilities."}
+    data["ledger"].append({"stage":"Relationship intelligence","status":"INCOMPLETE" if graph.capped else "PASS" if relationship["direct"] or relationship["inferred"] else "SKIPPED","detail":"direct anchors and bounded graph candidates; not ownership or causality"})
     if data.get("graphics_enabled") or data.get("wasm"):docs["graphics.json"]={"application_class":data.get("application_class"),"rendering":data.get("graphics",{}),"wasm":data.get("wasm",[]),"limits":"Main-frame instrumentation; aggregate calls and composited visual differences, not recovered scene objects."}
     if data.get("adaptive"):docs["adaptive.json"]={"decisions":data.get("adaptive_decisions",[]),"ceiling":data.get("analysis_ceiling"),"feature_correlation":data.get("feature_correlation"),"implementation_proposal":data.get("implementation_proposal",[])}
     for name,obj in docs.items():(folder/name).write_text(json.dumps(obj,indent=2,ensure_ascii=False),encoding="utf-8")
@@ -71,6 +76,7 @@ def write_package(folder,data):
         if a.get("semantic_groups"):lines.append("  Semantic groups: "+", ".join(f"{k}={v}" for k,v in a["semantic_groups"].items()))
     if data.get("function_intelligence"):
         q=data["function_intelligence"];lines.append("Runtime function mapping: "+str(q["unique_executed_functions"])+" unique matched functions; "+str(len(q["groups"]))+" action-linked groups; "+str(q["unmatched_range_observations"])+" unmatched range observations. "+q["limits"])
+    lines.append(f"Relationship intelligence: {relationship['direct']} direct clues; {relationship['inferred']} relationship candidates; {relationship['unresolved']} unresolved; {relationship['hub_candidates']} utility/hub candidates. See relationship-intelligence.json.".replace("\'","'"))
     lines.append("Counts include bundled libraries; inferred categories are not confirmed application functions. Full structural inventories: javascript.json.")
     lines+=["","## Network and storage"]
     seen=set()
