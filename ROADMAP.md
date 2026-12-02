@@ -19,8 +19,10 @@ This is a milestone-based public development direction, not a delivery schedule.
 
 ## v0.11.0 — Deep Application Intelligence (in development)
 
-- [ ] Persistent local investigation projects: preserve evidence sessions, notes, run comparisons and explicit imports without overwriting original results.
-- [ ] Interactive architecture explorer: search functions, inspect incoming/outgoing candidate relationships, trace evidence and navigate saved runs.
+Initial project/explorer implementation is on develop only; not part of the stable release.
+
+- [x] Initial development implementation of persistent local investigation projects: preserve evidence sessions, notes, run comparisons and explicit imports without overwriting original results.
+- [x] Initial development implementation of interactive architecture explorer: search functions, inspect incoming/outgoing candidate relationships, trace evidence and navigate saved runs.
 - [ ] Improve semantic labels and application-versus-library attribution, with confidence and unresolved cases visible.
 - [ ] Improve UI event-to-function correlation without claiming unverified causality.
 - [ ] Evidence-linked feature investigation and incremental analysis; validate an independent archive-manager implementation against a native handoff.

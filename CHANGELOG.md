@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.11.0 (development preview; not released)
+
+- Local investigation projects with immutable copied evidence sessions, integrity verification, duplicate detection and local notes.
+- Searchable web/native function explorer, direct incoming/outgoing graph navigation, feature evidence and run comparison.
+- Import structured web evidence/ZIP or native inventory JSONL; connect completed browser runs and matching native one-click inventories to projects.
+- Cross-run identity matching and dynamic event-to-function attribution remain future work.
+
 ## v0.10.0
 
 - Web Intelligence workspace: automatic, interactive and combined authorized browser-side observations.

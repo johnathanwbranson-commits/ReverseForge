@@ -12,6 +12,7 @@ from reverseforge_app.core import oneclick as OC
 from reverseforge_app.core import performance as P
 from reverseforge_app.core import update_check as U
 from reverseforge_app.ui.web_workspace import WebWorkspace
+from reverseforge_app.ui.investigation_workspace import InvestigationWorkspace
 import webbrowser
 from reverseforge_app.ui import first_run as first_run
 
@@ -21,7 +22,7 @@ FONT="Segoe UI"; MONO="Consolas"
 class Forge(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("ReverseForge  |  Binary & Firmware Workbench")
+        self.title("ReverseForge | v0.11 Development Preview")
         self.geometry("1320x850"); self.minsize(1020,650); self.configure(bg=BG)
         try:self.iconbitmap(str(E.RESOURCES/"reverseforge.ico"))
         except tk.TclError:pass
@@ -36,7 +37,7 @@ class Forge(tk.Tk):
         self.style.map("TNotebook.Tab",background=[("selected",CARD)],foreground=[("selected",ACC)])
         self.style.configure("TScrollbar",background=CARD,troughcolor=PANEL,bordercolor=PANEL,arrowcolor=MUTED)
         self.style.configure("Horizontal.TProgressbar",background=ACC,troughcolor=PANEL,bordercolor=PANEL)
-        self.web_workspace=None
+        self.web_workspace=None;self.investigation_workspace=None
         self.build()
         menu=tk.Menu(self);help_menu=tk.Menu(menu,tearoff=False)
         help_menu.add_command(label='Check for updates',command=lambda:self.check_updates(True))
@@ -56,6 +57,15 @@ class Forge(tk.Tk):
             self.after(1200,self.offer_update_check)
             if not (E.WORK/"getting-started-seen").exists():self.after(600,lambda:first_run.show(self))
         self.after(250,self.poll_update_check)
+
+    def open_investigations(self,source=None):
+        if self.investigation_workspace and self.investigation_workspace.winfo_exists():
+            if source:
+                self.investigation_workspace.pending=Path(source)
+                self.investigation_workspace.banner.config(text="New evidence ready. Select a project and Add current analysis.")
+            self.investigation_workspace.lift();return self.investigation_workspace
+        self.investigation_workspace=InvestigationWorkspace(self,source)
+        return self.investigation_workspace
 
     def open_web(self):
         if self.busy:
@@ -132,6 +142,7 @@ class Forge(tk.Tk):
         self.label(left,"ARTIFACT WORKSPACE",10,MUTED,bold=True).pack(fill="x",pady=(4,7))
         self.button(left,"＋  Open artifact",self.open_file,True)
         self.button(left,"Website / Web App Analysis",self.open_web,primary=True)
+        self.button(left,"Investigation Projects",self.open_investigations,primary=True)
         self.button(left,"Recent artifacts",self.open_recent)
         self.button(left,"Fingerprint & overview",self.overview,job=True)
         self.button(left,"Extract printable strings",self.strings,job=True)
@@ -572,6 +583,19 @@ class Forge(tk.Tk):
         def save():
             path.write_text(t.get("1.0","end-1c"),encoding="utf-8")
             messagebox.showinfo("Saved",str(path),parent=win)
+        inventory=None
+        try:
+            summary=json.loads((path.parent/"native-summary.json").read_text(encoding="utf-8"))
+            job=summary["local_job"]
+            if Path(job).name==job and job not in (".",".."):
+                candidate=E.WORK/job
+                a=json.loads((path.parent/"artifact.json").read_text(encoding="utf-8"))
+                b=json.loads((candidate/"artifact.json").read_text(encoding="utf-8"))
+                if a.get("sha256") and a["sha256"]==b.get("sha256") and (candidate/"native-inventory.jsonl").is_file():
+                    inventory=candidate/"native-inventory.jsonl"
+        except (OSError,ValueError,KeyError,TypeError):pass
+        if inventory:
+            tk.Button(bar,text="Save native inventory to project",command=lambda:self.open_investigations(inventory),bg=CARD,fg=INK,padx=10,pady=7).pack(side="left",padx=4)
         for name,fn in [("Open report folder",lambda:os.startfile(path.parent)),("Save review edits",save),("Copy report",copy)]:
             tk.Button(bar,text=name,command=fn,bg=CARD,fg=INK,relief="flat",padx=10,pady=7).pack(side="right",padx=4)
 

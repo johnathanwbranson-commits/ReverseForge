@@ -39,6 +39,7 @@ class WebWorkspace(tk.Toplevel):
         self.copy=tk.Button(row,text="Copy handoff",command=self.copy_report,state="disabled",bg="#19283c",fg="#e3edf8",padx=12,pady=8);self.copy.pack(side="right")
         self.folder=tk.Button(row,text="Open report folder",command=self.open_folder,state="disabled",bg="#19283c",fg="#e3edf8",padx=12,pady=8);self.folder.pack(side="right",padx=8)
         self.review=tk.Button(panel,text="Create ZIP with reviewed screenshots",command=self.review_images,state="disabled",bg="#19283c",fg="#e3edf8",padx=10,pady=5);self.review.pack(anchor="e",pady=(0,5))
+        self.save_project=tk.Button(panel,text="Save to investigation",command=self.save_investigation,state="disabled",bg="#19283c",fg="#e3edf8",padx=10,pady=5);self.save_project.pack(anchor="e",pady=(0,4))
         self.status=app.label(panel,"Ready",10,"#7ce1ad");self.status.pack(fill="x")
         self.progressbar=ttk.Progressbar(panel,mode="indeterminate");self.progressbar.pack(fill="x",pady=(4,0))
         self.stage=app.label(panel,"",9,"#90a6bc");self.stage.pack(anchor="w")
@@ -122,7 +123,7 @@ class WebWorkspace(tk.Toplevel):
         if self.extra_origins or self.public_paths or self.source_maps:
             if not messagebox.askyesno("Confirm analysis scope","Proceed with the configured additional origins, approved public paths and local maps for this target?",parent=self):return
         self.persist_preferences()
-        self.review.config(state="disabled")
+        self.review.config(state="disabled");self.save_project.config(state="disabled")
         self.running=True;self.stop.clear();self.result=None;self.go.config(state="disabled");self.finish.config(state="normal")
         self.copy.config(state="disabled");self.folder.config(state="disabled");self.entry.config(state="disabled")
         for w in self.controls:w.config(state="disabled")
@@ -149,7 +150,7 @@ class WebWorkspace(tk.Toplevel):
                     self.progressbar.stop();self.stage.config(text=f"Finished | {time.monotonic()-self.started:.1f}s elapsed");self.running=False;self.go.config(state="normal");self.finish.config(state="disabled");self.entry.config(state="normal")
                     for w in self.controls:w.config(state="normal")
                     if kind=="done":
-                        self.result=value;self.copy.config(state="normal");self.folder.config(state="normal")
+                        self.result=value;self.copy.config(state="normal");self.folder.config(state="normal");self.save_project.config(state="normal")
                         if list((Path(value["report"]).parent/"local-screenshots").glob("*.png")):self.review.config(state="normal")
                         self.status.config(text=f'{value["status"]} | {value["snapshots"]} snapshots | {value["requests"]} requests | {value["events"]} interactions',fg="#7ce1ad")
                         self.append(Path(value["report"]).read_text(encoding="utf-8"),True)
@@ -157,6 +158,10 @@ class WebWorkspace(tk.Toplevel):
         except queue.Empty:pass
         if self.running:self.status.config(text=f"Running | {int(time.monotonic()-self.started)}s elapsed",fg="#4cc9d8")
         self.after(200,self.poll)
+    def save_investigation(self):
+        if not self.result or self.running:return
+        if self.grab_current()==self:self.grab_release()
+        self.app.open_investigations(Path(self.result['report']).parent/'evidence.json')
     def open_folder(self):
         if self.result:os.startfile(Path(self.result["report"]).parent)
     def copy_report(self):
