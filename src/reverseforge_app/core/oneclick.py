@@ -8,6 +8,7 @@ from reverseforge_app.engines import deep_evidence as DE
 from reverseforge_app.engines import native_intelligence as NI
 from reverseforge_app.engines import module_intelligence as MI
 from reverseforge_app.core import investigations as J
+from reverseforge_app.core import native_specification as NS
 from reverseforge_app.core import performance as P
 from reverseforge_app.reports.handoff import build_report
 
@@ -75,7 +76,7 @@ def run(path,info=None,deep=False,settings=None):
     except (OSError,pefile.PEFormatError):pass
     j=E.M.current(); runfolder=E.job_dir("one-click");root_inventory=None;module_inventories={}
     EP.write_manifest(runfolder,info,"one-click")
-    sections={"Performance configuration":P.describe(b)};ledger=[]; planned=["Fingerprint verification","Dependency inventory","Feature interface categorization","Related binaries and dynamic loading clues","Relevant printable strings","Menu and dialog resources"]+[name for _,name in STATIC]+(["Ghidra procedure, call graph and string analysis","Native function intelligence"] if deep else [])+(["Related DLL deep analysis"] if deep and b["related_deep"] else [])+(["Relationship intelligence and module handoff"] if deep else [])+["Generate handoff"]
+    sections={"Performance configuration":P.describe(b)};ledger=[]; planned=["Fingerprint verification","Dependency inventory","Feature interface categorization","Related binaries and dynamic loading clues","Relevant printable strings","Menu and dialog resources","Candidate functional specification"]+[name for _,name in STATIC]+(["Ghidra procedure, call graph and string analysis","Native function intelligence"] if deep else [])+(["Related DLL deep analysis"] if deep and b["related_deep"] else [])+(["Relationship intelligence and module handoff"] if deep else [])+["Generate handoff"]
     total=len(planned); completed=0; stopped=False
     report_path=runfolder/(re.sub(r"[^A-Za-z0-9_.-]+","-",p.stem)[:70]+"-development-handoff.txt")
     # Include prior user-created experiments and observations, not duplicates of current inspections.
@@ -98,7 +99,7 @@ def run(path,info=None,deep=False,settings=None):
         if not deep:run_notes+="\nNOT REQUESTED | Ghidra deep analysis (optional, authorized targets only)"
         run_notes+="\nNOT AUTOMATED | Runtime behavior, hardware compatibility, user-created input/output experiments and exact algorithms."
         ordered={"One-click run coverage":run_notes,"Application-specific development roadmap":DE.roadmap(sections)}
-        priority=["Ghidra procedure, call graph and string analysis","Related binaries and dynamic loading clues","Menu and dialog resources","Relevant printable strings","Feature interface categorization","Feature investigation: automatically categorized interfaces"]
+        priority=["Candidate functional specification","Ghidra procedure, call graph and string analysis","Related binaries and dynamic loading clues","Menu and dialog resources","Relevant printable strings","Feature interface categorization","Feature investigation: automatically categorized interfaces"]
         ordered.update({k:sections[k] for k in priority if k in sections})
         ordered.update({k:v for k,v in sections.items() if k not in ordered})
         text=build_report(p.stem,"Independent implementation / interoperability investigation","Not supplied — derive proposed requirements from verified observations only.","","",info,ordered,[])
@@ -155,6 +156,13 @@ def run(path,info=None,deep=False,settings=None):
         static_stage("Related binaries and dynamic loading clues",related_stage)
         static_stage("Relevant printable strings",lambda:(DE.static_strings(p,runfolder),"Grouped by observed feature terms"))
         static_stage("Menu and dialog resources",resource_stage)
+        E.M.check_cancel();label="Candidate functional specification";begin(label)
+        try:
+            spec=NS.write(runfolder,J.read_json(runfolder/"ui-resources.json"),info["sha256"])
+            sections[label]="Resource-derived candidate inventory: "+json.dumps(spec["counts"])+". "+spec["limits"]+" Behavior not recorded; implementation not evaluated. See feature-inventory.json and functional-requirements.md."
+            end(label,"INCOMPLETE" if spec["bounded"] else "PASS",f'{len(spec["records"])} candidate records; 0 verified requirements')
+        except InterruptedError:raise
+        except Exception as ex:end(label,"INCOMPLETE","Candidate specification unavailable: "+type(ex).__name__)
         def inspect_uncached(op,label):
             f=E.job_dir("one-click-"+op);EP.write_manifest(f,info,op)
             extra=["--detail","summary","--evidence_output",str(f/"evidence.json")] if op=="inspect-artifact" else []

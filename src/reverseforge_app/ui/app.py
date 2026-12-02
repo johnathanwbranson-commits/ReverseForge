@@ -13,6 +13,7 @@ from reverseforge_app.core import performance as P
 from reverseforge_app.core import update_check as U
 from reverseforge_app.ui.web_workspace import WebWorkspace
 from reverseforge_app.ui.investigation_workspace import InvestigationWorkspace
+from reverseforge_app.ui.native_workspace import NativeWorkspace
 import webbrowser
 from reverseforge_app.ui import first_run as first_run
 
@@ -41,7 +42,7 @@ class Forge(tk.Tk):
         self.style.map("TNotebook.Tab",background=[("selected",CARD)],foreground=[("selected",ACC)])
         self.style.configure("TScrollbar",background=CARD,troughcolor=PANEL,bordercolor=PANEL,arrowcolor=MUTED)
         self.style.configure("Horizontal.TProgressbar",background=ACC,troughcolor=PANEL,bordercolor=PANEL)
-        self.web_workspace=None;self.investigation_workspace=None
+        self.web_workspace=None;self.investigation_workspace=None;self.native_workspace=None
         self.build()
         menu=tk.Menu(self);help_menu=tk.Menu(menu,tearoff=False)
         help_menu.add_command(label='Check for updates',command=lambda:self.check_updates(True))
@@ -71,7 +72,16 @@ class Forge(tk.Tk):
         self.investigation_workspace=InvestigationWorkspace(self,source)
         return self.investigation_workspace
 
+    def open_native(self):
+        if self.busy or (self.web_workspace and self.web_workspace.running):
+            messagebox.showinfo("Analysis active","Finish the current analysis first.");return
+        if self.native_workspace and self.native_workspace.winfo_exists():
+            self.native_workspace.lift();return self.native_workspace
+        self.native_workspace=NativeWorkspace(self);return self.native_workspace
+
     def open_web(self):
+        if self.native_workspace and self.native_workspace.running:
+            messagebox.showinfo("Recording active","Finish the native recording first.");return
         if self.busy:
             messagebox.showinfo("Analysis running","Finish the existing artifact analysis first.");return
         if self.web_workspace and self.web_workspace.winfo_exists():
@@ -147,6 +157,7 @@ class Forge(tk.Tk):
         self.button(left,"＋  Open artifact",self.open_file,True)
         self.button(left,"Website / Web App Analysis",self.open_web,primary=True)
         self.button(left,"Investigation Projects",self.open_investigations,primary=True)
+        self.button(left,"Native Dynamic Recording",self.open_native,primary=True)
         self.button(left,"Recent artifacts",self.open_recent)
         self.button(left,"Fingerprint & overview",self.overview,job=True)
         self.button(left,"Extract printable strings",self.strings,job=True)
@@ -622,6 +633,8 @@ class Forge(tk.Tk):
             try:E.make_report(self.info,self.sections,p);self.log("Report saved: "+p)
             except OSError as e:messagebox.showerror("Report error",str(e))
     def close(self):
+        if self.native_workspace and self.native_workspace.running:
+            messagebox.showinfo("Native recording active","Finish the native recording before closing.");return
         if self.web_workspace and self.web_workspace.running:
             messagebox.showinfo("Web analysis running","Finish the web recording before closing.");return
         if self.busy:
