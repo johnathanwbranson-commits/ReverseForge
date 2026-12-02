@@ -15,10 +15,12 @@ jobs:
       - name: Check or initialize WinGet on the disposable VM
         run: |
           $ErrorActionPreference='Stop'
-          if(!(Get-Command winget.exe -ErrorAction SilentlyContinue)){
+          $current=Get-Command winget.exe -ErrorAction SilentlyContinue
+          $ver=if($current){ ((& $current.Source --version) -replace '^v','').Trim() }else{'0.0.0'}
+          if([version]$ver -lt [version]'1.28.0'){
             Install-Module Microsoft.WinGet.Client -Scope CurrentUser -Repository PSGallery -AcceptLicense -Force
             Import-Module Microsoft.WinGet.Client
-            Repair-WinGetPackageManager -AllUsers -Latest
+            Repair-WinGetPackageManager -AllUsers -Latest -Force
             $env:Path += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
           }
           $exe=(Get-Command winget.exe -ErrorAction SilentlyContinue).Source
@@ -26,6 +28,8 @@ jobs:
           if(!$exe -or !(Test-Path $exe)){throw 'WinGet not available on the runner'}
           & $exe --version
           if($LASTEXITCODE){throw 'WinGet startup failed'}
+          $installedVersion=(((& $exe --version) -replace '^v','').Trim())
+          if([version]$installedVersion -lt [version]'1.28.0'){throw "Runner WinGet was not upgraded: $installedVersion"}
           "WINGET_EXE=$exe" >> $env:GITHUB_ENV
       - name: Validate 1.28 manifests and install through WinGet
         run: |
