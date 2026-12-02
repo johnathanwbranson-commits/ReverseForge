@@ -18,9 +18,13 @@ Native one-click analysis also emits feature-inventory.json and functional-requi
 - functional-requirements.md: unchecked candidate checklist and acceptance protocol.
 - native-runtime.json: bounded process-tree counters, sampled loaded image names, UI control types/states, before/after action checkpoints and fixture metadata deltas.
 - runtime-requirements.json: user-marked action associations and readiness status. Zero independently verified requirements until separate comparison tests exist.
-- native-development-handoff.zip: the four reviewable files above, without fixture contents or executable bytes.
+- native-development-handoff.zip: the reviewable evidence files, without fixture contents or executable bytes.
 
 Recording is opt-in and capped at five minutes, 300 samples, 50 actions and 16 sampled processes per poll. Accessible UI structure is sampled at checkpoints; names, UI values, typed keys, screenshots and file contents are not recorded. CPU/I/O deltas use shared endpoint processes; transient activity can be missed, summed RSS may double-count shared pages, and I/O counters are not file-event traces. Only metadata changes under the synthetic fixtures directory are counted; filenames are not exported. No registry events, function tracing, global keyboard hooks, screen capture, process injection, automated application launch or automatic uploads. This is not a sandbox. Review local output, including static resource labels and image names, before sharing.
+
+## Behavioral coverage
+
+The handoff also includes behavioral-coverage.json and next-checks.md. Outcomes are counted only for complete indexed before/after samples with observed processes and intact target identity. Mixed, incomplete and uncertain checks remain visible; no independently verified requirement is inferred from user-reported success. Suggested checks prioritize incomplete attempts and actionable controls, diversify across semantic areas, and retain previously reported successes for independent acceptance tests. Plans are generic category-based suggestions, not recovered application contracts. Semantic area groupings overlap and are heuristic.
 
 ## Initial validation
 

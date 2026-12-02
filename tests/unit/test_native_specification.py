@@ -25,7 +25,7 @@ class NativeSpecificationTests(unittest.TestCase):
             r=combined(p,spec,runtime)
             self.assertEqual(r["linked_candidates"],1);self.assertEqual(r["verified_requirements"],0)
             with zipfile.ZipFile(p/"native-development-handoff.zip") as z:
-                self.assertEqual(len(z.namelist()),4);self.assertIsNone(z.testzip())
+                self.assertEqual(len(z.namelist()),6);self.assertIsNone(z.testzip())
             runtime["target_sha256"]="b"*64
             with self.assertRaises(ValueError):combined(p,spec,runtime)
     def test_delta_bounds(self):

@@ -4,6 +4,7 @@
 
 - Native Dynamic Recording: explicitly attach to a running authorized executable, record manual action intervals, process-tree counters, loaded-module snapshots, accessible UI structure and synthetic fixture file metadata deltas.
 - Candidate functional inventory and checklist from structured native menu/dialog/string resources; local combined native runtime handoff ZIP.
+- Behavioral coverage: validate sampled action intervals, distinguish reported outcomes and incomplete checks, and generate prioritized follow-up plans.
 - Distinguish static candidates, user-marked observation and implementation verification. Registry/API tracing, automatic action capture and differential testing remain pending.
 
 ## v0.11.1 - Branding and Windows taskbar

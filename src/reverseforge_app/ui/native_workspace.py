@@ -4,6 +4,7 @@ import json,os,queue,threading,time,tkinter as tk,zipfile
 from tkinter import ttk,filedialog,messagebox
 from reverseforge_app.core import engine as E, native_runtime as R, native_specification as S, investigations as J
 from reverseforge_app.engines import deep_evidence as DE
+from reverseforge_app.core import native_coverage as C
 BG="#0b1220";PANEL="#121e2f";INK="#e3edf8";MUTED="#90a6bc";ACC="#4cc9d8"
 
 def combined(folder,spec,runtime):
@@ -17,8 +18,13 @@ def combined(folder,spec,runtime):
         records.append({**r,"behavior":("user-marked observation" if runtime.get("target_file_unchanged") else "integrity uncertain") if rows else "not observed","action_count":len(rows),"outcomes":[a["user_outcome"] for a in rows]})
     data={**spec,"records":records,"readiness":{"behavior":"user-marked intervals recorded" if runtime.get("target_file_unchanged") else "target integrity uncertain","implementation":"not evaluated","candidate_count":len(records),"linked_candidates":sum(r["action_count"]>0 for r in records),"verified_requirements":0}}
     J.atomic(folder/"runtime-requirements.json",data)
+    coverage=C.build(spec,runtime)
+    J.atomic(folder/"behavioral-coverage.json",coverage)
+    (folder/"next-checks.md").write_text(C.markdown(coverage),encoding="utf-8")
+    data["readiness"]["coverage_counts"]=coverage["counts"]
+    J.atomic(folder/"runtime-requirements.json",data)
     # Local reviewable structured files only; no executable, raw resource bytes or fixture contents.
-    members=["feature-inventory.json","functional-requirements.md","native-runtime.json","runtime-requirements.json"]
+    members=["feature-inventory.json","functional-requirements.md","native-runtime.json","runtime-requirements.json","behavioral-coverage.json","next-checks.md"]
     temp=folder/"native-development-handoff.tmp"
     with zipfile.ZipFile(temp,"w",zipfile.ZIP_DEFLATED) as z:
         for n in members:z.write(folder/n,n)
