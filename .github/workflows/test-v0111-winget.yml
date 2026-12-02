@@ -113,14 +113,14 @@ jobs:
           & $env:WINGET_EXE source remove --name msstore --disable-interactivity
           $out=Join-Path $env:RUNNER_TEMP 'winget-install.txt'
           $err=Join-Path $env:RUNNER_TEMP 'winget-error.txt'
-          $cmd='install --manifest "'+$env:RF_MANIFESTS+'" --silent --disable-interactivity --scope user --source winget --verbose-logs'
+          $cmd='install --manifest "'+$env:RF_MANIFESTS+'" --silent --disable-interactivity --scope user --verbose-logs'
           $p=Start-Process -FilePath $env:WINGET_EXE -ArgumentList $cmd -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
           if(!$p.WaitForExit(120000)){
-            if(Test-Path $out){Get-Content $out -Tail 25}
+            if(Test-Path $out){Get-Content $out -TotalCount 30}
             if(Test-Path $err){Get-Content $err -Tail 25}
             $p.Kill();throw 'WinGet install timed out'
           }
-          if(Test-Path $out){Get-Content $out -Tail 25}
+          if(Test-Path $out){Get-Content $out -TotalCount 30}
           if(Test-Path $err){Get-Content $err -Tail 25}
           if($p.ExitCode){throw "WinGet installation failed: $($p.ExitCode)"}
           $app=Join-Path $env:LOCALAPPDATA 'Programs\ReverseForge'
