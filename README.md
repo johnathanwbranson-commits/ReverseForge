@@ -38,7 +38,7 @@ The installer includes the desktop application, Python runtime, Playwright drive
 
 Create persistent local investigations, preserve and verify evidence sessions, explore function relationships and compare runs. Browser action-window observations link verified delivered-script identities and exact function extents to anonymous function IDs. Relationship Intelligence adds explicitly labeled two-anchor category candidates, ranked action shortlists, bounded graph paths, and prioritized native module follow-ups. Native deep analysis exports module-scoped evidence ZIPs.
 
-[Investigation guide](docs/investigation-projects.md) | [ArchiveForge proof of concept](examples/archiveforge-proof-of-concept.md)
+[Investigation guide](docs/investigation-projects.md)
 
 ## Web Intelligence (introduced in v0.10.0)
 
@@ -97,7 +97,7 @@ External engines are installed separately and retain their own licenses. Credit 
 
 ### Example: developing an archive manager
 
-[Read the sanitized real benchmark handoff](examples/7zip-handoff-example.md) | [ArchiveForge: working proof of concept](examples/archiveforge-proof-of-concept.md)
+[Read the sanitized real benchmark handoff](examples/7zip-handoff-example.md)
 
 A one-click investigation of a small native archive manager identified its neighboring compression library, procedure relationships, menu hierarchy and dialog resources. Those findings can help a coding agent plan an original file manager and archive workflow using established compression libraries, without copying the original application's source or interface assets.
 

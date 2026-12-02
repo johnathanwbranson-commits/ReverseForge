@@ -8,7 +8,6 @@ This is a milestone-based public development direction, not a delivery schedule.
 - Browser action-window function evidence, inline source-map provenance clues and native static category candidates.
 - Bounded two-anchor inference, hub candidates, ranked action shortlists and three-hop paths.
 - Prioritized related DLL candidates and module-scoped native handoff ZIPs; optional related deep inspection.
-- Validated initial ArchiveForge independent implementation and ZIP/7z interoperability. See [proof of concept](examples/archiveforge-proof-of-concept.md).
 - Prior native, Android, firmware and adaptive web workflows retained.
 
 ## Reliability and intelligence follow-ups
@@ -19,17 +18,31 @@ This is a milestone-based public development direction, not a delivery schedule.
 - [ ] Improve function matching coverage and event specificity without claiming causal handler identity.
 - [ ] Improve setup diagnostics and benchmark representative workloads.
 
-## v0.12.0 — Dynamic Intelligence (planned)
+## v0.12.0 — Native Dynamic Intelligence (in development)
 
-- [ ] Expand authorized native runtime observations: process, file and registry activity, with explicit consent and bounded collection.
-- [ ] Native interface interaction recording and combined static/dynamic evidence.
-- [ ] Improve dynamic relationship confidence, coverage reporting and diagnostics.
+- [x] Initial opt-in native recorder: exact executable selection, bounded process-tree counters and loaded-image sampling.
+- [x] Manual action checkpoints, accessibility structure snapshots and synthetic fixture directory metadata deltas.
+- [x] Initial structured resource candidate inventory and local static/runtime handoff.
+- [ ] Improve action recording, UI state and workflow mapping; validate multiple real authorized applications.
+- [ ] Add scoped registry/file event tracing, runtime function evidence and module involvement correlation.
+- [ ] Validate coverage and packaged preview before release.
 
-## v0.13.0 — Development Bridge (planned)
+## v0.12.1 — Specification Intelligence (planned)
+
+- [ ] Expand candidate inventory to complete functional requirements, subrequirements and evidence traceability across components.
+- [ ] Verify behavioral preconditions, options, transitions, error paths and input/output contracts.
+- [ ] Separate tool completion, observed behavior and implementation readiness.
+
+## v0.13.0 — Application Comparison (planned)
+
+- [ ] Compare authorized reference and independent applications against shared synthetic fixtures and acceptance tests.
+- [ ] Generate feature, behavioral and performance gap reports without asserting equivalence.
+- [ ] Rebuild a fresh independent benchmark only after the specification is ready.
+
+## v0.14.0 — Development Bridge (planned)
 
 - [ ] Structured coding-agent interchange, incremental evidence requests and reviewed local exports.
-- [ ] Evidence-linked acceptance-test generation and independent implementation verification.
-- [ ] Compare authorized reference and independently built application behavior; label gaps, not claims of equivalence.
+- [ ] Evidence-linked acceptance-test generation, iterative implementation verification and gap-only handoffs.
 
 ## Release policy
 
