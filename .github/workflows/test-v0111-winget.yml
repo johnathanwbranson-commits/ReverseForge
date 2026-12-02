@@ -1,0 +1,96 @@
+name: Verify ReverseForge WinGet local install
+on:
+  push:
+    branches: [test/v0111-public-installer]
+    paths: [.github/workflows/test-v0111-winget.yml]
+permissions: {}
+jobs:
+  winget-install:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check or initialize WinGet on the disposable VM
+        run: |
+          $ErrorActionPreference='Stop'
+          if(!(Get-Command winget.exe -ErrorAction SilentlyContinue)){
+            Install-Module Microsoft.WinGet.Client -Scope CurrentUser -Repository PSGallery -AcceptLicense -Force
+            Import-Module Microsoft.WinGet.Client
+            Repair-WinGetPackageManager -AllUsers -Latest
+            $env:Path += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
+          }
+          $exe=(Get-Command winget.exe -ErrorAction SilentlyContinue).Source
+          if(!$exe){$pkg=Get-AppxPackage -Name Microsoft.DesktopAppInstaller | Select-Object -First 1; if($pkg){$exe=Join-Path $pkg.InstallLocation 'winget.exe'}}
+          if(!$exe -or !(Test-Path $exe)){throw 'WinGet not available on the runner'}
+          & $exe --version
+          if($LASTEXITCODE){throw 'WinGet startup failed'}
+          "WINGET_EXE=$exe" >> $env:GITHUB_ENV
+      - name: Validate 1.28 manifests and install through WinGet
+        run: |
+          $ErrorActionPreference='Stop'
+          $folder=Join-Path $env:RUNNER_TEMP 'winget-v0111'
+          $null=New-Item -ItemType Directory $folder
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
+          
+          PackageIdentifier: ReverseForge.ReverseForge
+          PackageVersion: 0.11.1
+          DefaultLocale: en-US
+          ManifestType: version
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -LiteralPath (Join-Path $folder 'ReverseForge.ReverseForge.yaml') -Encoding utf8
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+          
+          PackageIdentifier: ReverseForge.ReverseForge
+          PackageVersion: 0.11.1
+          InstallerType: inno
+          Scope: user
+          Installers:
+          - Architecture: x64
+            InstallerUrl: https://github.com/johnathanwbranson-commits/ReverseForge/releases/download/v0.11.1/ReverseForge-Setup-0.11.1-x64.exe
+            InstallerSha256: 67B5BFBDCC6EBFE94D44228A60B2C4FABEFDE7242C2DFFF153860A76225A373D
+            AppsAndFeaturesEntries:
+            - DisplayName: ReverseForge
+              Publisher: ReverseForge contributors
+              ProductCode: '{D3944EBC-A17D-4E97-A61B-8457798B6722}_is1'
+          ManifestType: installer
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -LiteralPath (Join-Path $folder 'ReverseForge.ReverseForge.installer.yaml') -Encoding utf8
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultlocale.1.28.0.schema.json
+          
+          PackageIdentifier: ReverseForge.ReverseForge
+          PackageVersion: 0.11.1
+          PackageLocale: en-US
+          Publisher: ReverseForge contributors
+          PublisherUrl: https://github.com/johnathanwbranson-commits/ReverseForge
+          PackageName: ReverseForge
+          PackageUrl: https://github.com/johnathanwbranson-commits/ReverseForge
+          License: MIT
+          LicenseUrl: https://github.com/johnathanwbranson-commits/ReverseForge/blob/main/LICENSE
+          ShortDescription: Desktop frontend for REA and software analysis handoffs for coding agents.
+          Description: ReverseForge coordinates selected REA workflows and supporting analysis engines in a Windows desktop application. External engines require separate setup.
+          Tags:
+          - reverse-engineering
+          - binary-analysis
+          - developer-tools
+          - ghidra
+          - coding-agents
+          ReleaseNotesUrl: https://github.com/johnathanwbranson-commits/ReverseForge/releases/tag/v0.11.1
+          ManifestType: defaultLocale
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -LiteralPath (Join-Path $folder 'ReverseForge.ReverseForge.locale.en-US.yaml') -Encoding utf8
+          & $env:WINGET_EXE validate --manifest $folder
+          if($LASTEXITCODE){throw "WinGet manifest validation failed: $LASTEXITCODE"}
+          & $env:WINGET_EXE settings --enable LocalManifestFiles
+          if($LASTEXITCODE){throw "Cannot enable local manifests on test VM: $LASTEXITCODE"}
+          & $env:WINGET_EXE install --manifest $folder --silent --disable-interactivity --accept-package-agreements --accept-source-agreements
+          if($LASTEXITCODE){throw "WinGet installation failed: $LASTEXITCODE"}
+          $app=Join-Path $env:LOCALAPPDATA 'Programs\ReverseForge'
+          $key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{D3944EBC-A17D-4E97-A61B-8457798B6722}_is1'
+          $record=Get-ItemProperty $key
+          if($record.DisplayVersion -ne '0.11.1' -or !(Test-Path (Join-Path $app 'ReverseForge.exe'))){throw 'WinGet installed files/version mismatch'}
+          Write-Host 'WinGet local-manifest installation verified: per-user ReverseForge 0.11.1.'
