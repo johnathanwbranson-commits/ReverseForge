@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from reverseforge_app.core import engine as E
 from reverseforge_app.web import web_intelligence as I
 from reverseforge_app.web import web_behavior as B
+from reverseforge_app.web import web_function_intelligence as FI
 import hashlib
 from reverseforge_app.web import web_package as WP
 from reverseforge_app.web import web_graphics as G
@@ -242,7 +243,7 @@ def run(url,folder,interactive=False,stop=None,progress=lambda s:None,responsive
     crawl_limit=max(1,min(5,int(crawl_limit)))
     data={"version":1,"mode":"interactive" if interactive else "automatic","snapshots":[],"network":[],"events":[],"status":"complete","blocked_requests":0,"scripts":[],"websockets":[],"ledger":[],"source_maps":[],"transitions":[],"script_skips":[],"duplicate_scripts":0,"behavior":[],"runtime":[],"storage_operations":{},"graphics":{},"wasm":[],"graphics_enabled":graphics,"visual_enabled":visual,"adaptive":adaptive,"adaptive_decisions":[],"storage_shapes":[],"analysis_ceiling":analysis_depth}
     snapshot_limit=max(12,min(60,int(snapshot_limit)))
-    pending_scripts={};pending_bytes=0;pending_wasm={}
+    pending_scripts={};pending_bytes=0;pending_wasm={};delivered={};profiler=None
     budget={"balanced":(30,24*1024*1024),"deep":(50,48*1024*1024),"extended":(70,96*1024*1024)}.get(analysis_depth,(30,24*1024*1024))
     if combined and interactive:data["mode"]="combined"
     start=time.monotonic()
@@ -321,11 +322,13 @@ def run(url,folder,interactive=False,stop=None,progress=lambda s:None,responsive
                 if want_script:
                     digest=hashlib.sha256(raw).hexdigest()
                     if digest in pending_scripts:
+                        if len(delivered)<300 or r.url in delivered:delivered.setdefault(r.url,set()).add(digest)
                         data["duplicate_scripts"]+=1;return
                     if len(pending_scripts)>=budget[0] or pending_bytes+len(raw)>budget[1]:
                         if len(data["script_skips"])<30:data["script_skips"].append({"route":rn(r.url),"reason":"session script budget"})
                         return
                     pending_scripts[digest]=(rn(r.url),raw)
+                    if len(delivered)<300:delivered.setdefault(r.url,set()).add(digest)
                     pending_bytes+=len(raw)
                 elif want_json:
                     for row in reversed(data["network"]):
@@ -358,7 +361,8 @@ def run(url,folder,interactive=False,stop=None,progress=lambda s:None,responsive
                     page.set_viewport_size({"width":1440,"height":900});page.wait_for_timeout(300)
                 start=time.monotonic();last=page.url;last_snapshot=0
                 storage=collections.Counter();cdp=B.storage_attach(ctx,page,storage,data["storage_shapes"] if storage_shapes else None)
-                if runtime and cdp:B.runtime_start(cdp)
+                if runtime and cdp:
+                    profiler=FI.Runtime(cdp,delivered);profiler.start()
                 previous=snapshot(page,base,"interactive state 1",rn)
                 data["snapshots"].append(previous)
                 before=page.evaluate(B.STATE);page.evaluate(B.READ)
@@ -391,6 +395,9 @@ def run(url,folder,interactive=False,stop=None,progress=lambda s:None,responsive
                         if not pending_events and set(delta)<= {"visible_buttons"}:delta={}
                         gprev=gnow
                         if new or delta or nav or pending_mutations: last_change=time.monotonic() if new else last_change
+                        if profiler and profiler.active:
+                            trusted=any(e.get("trusted_user_event") for e in pending_events)
+                            profiler.sample([len(data["behavior"])+1] if trusted and len(data["behavior"])<150 else [],idle=not trusted)
                         if (pending_events or delta or nav or storage or pending_mutations or active_graphics) and (delta or nav or storage or active_graphics or time.monotonic()-last_change>=0.35):
                             outcome=B.classify(pending_events,delta,pending_mutations,storage,nav)
                             if active_graphics:
@@ -412,9 +419,6 @@ def run(url,folder,interactive=False,stop=None,progress=lambda s:None,responsive
                             for k,v in storage.items():data["storage_operations"][k]=data["storage_operations"].get(k,0)+v
                             before=after;last=page.url;pending_events=[];pending_mutations.clear();storage.clear();last_change=time.monotonic()
                         step+=1
-                        if runtime and cdp and step%20==0:
-                            rows=B.runtime_sample(cdp,rn)
-                            if rows:data["runtime"]=rows
                         if _fixture_driver:_fixture_driver(page,step)
                     except Exception as ex:
                         if page.is_closed() or type(ex).__name__=="TargetClosedError":break
@@ -424,9 +428,9 @@ def run(url,folder,interactive=False,stop=None,progress=lambda s:None,responsive
                 elif time.monotonic()-start>=duration:data["status"]="session time limit reached"
                 if pending_events and len(data["behavior"])<150:
                     data["behavior"].append({"events":pending_events[-10:],"outcome":"no meaningful change observed","delta":{},"mutations":dict(pending_mutations),"storage_operations":{},"association":"session ended before further evidence"})
-                if runtime and cdp and not page.is_closed():
-                    rows=B.runtime_sample(cdp,rn)
-                    if rows:data["runtime"]=rows
+                if profiler:
+                    if not page.is_closed():profiler.stop()
+                    data["runtime"]=profiler.latest
                 if cdp:B.close_quiet(cdp,"detach")
             else:
                 for name,w,h in VIEWPORTS if responsive else VIEWPORTS[:1]:
@@ -476,9 +480,17 @@ def run(url,folder,interactive=False,stop=None,progress=lambda s:None,responsive
         inline=I.inline_map(raw)
         if inline:item["inline_source_map"]=inline
         item["attribution"]=I.attribution(item,inline)
+        item["function_provenance"]=FI.classify_sources(raw,item["ast"].get("anonymous_functions",[]))
         if adaptive:data["adaptive_decisions"].append({"stage":"script budget","script_sha256":digest,"attempts":item["ast"].get("attempts",[])})
         data["scripts"].append(item)
-    pending_scripts.clear()
+    if profiler:
+        data["function_intelligence"]=profiler.resolve(data["scripts"],data["behavior"])
+        data["runtime"]=profiler.latest
+    # Numeric source positions are transient mapping inputs, not exported.
+    for item in data["scripts"]:
+        for f in item["ast"].get("anonymous_functions",[]):
+            for key in ("start","end","loc_start","loc_end"):f.pop(key,None)
+    pending_scripts.clear();delivered.clear()
     for n,mp in enumerate(source_maps[:8]):
         try:
             p=Path(mp)
@@ -503,6 +515,8 @@ def run(url,folder,interactive=False,stop=None,progress=lambda s:None,responsive
       {"stage":"REA passive inspection","status":"PASS" if data.get("rea",{}).get("status")=="observed" else "INCOMPLETE" if rea and not interactive else "SKIPPED","detail":"structural counts only"},
       {"stage":"Interactive transitions","status":"PASS" if any(B.meaningful(x) and any(e["trusted_user_event"] for e in x["events"]) for x in data["behavior"]) else "INCOMPLETE" if interactive else "SKIPPED","detail":str(len(data["events"]))+" events; "+str(sum(B.meaningful(x) for x in data["behavior"]))+" change groups"},
       {"stage":"Runtime coverage","status":"PASS" if data["runtime"] else "INCOMPLETE" if runtime and interactive else "SKIPPED","detail":"optional executed-range counts; no script source or function names"},
+      {"stage":"Function attribution","status":"PASS" if any(sum(v for k,v in x.get("function_provenance",{}).get("counts",{}).items() if k!="unresolved") for x in data["scripts"]) else "SKIPPED","detail":"inline source-map path candidates; unresolved functions retained"},
+      {"stage":"Event-linked function observations","status":"PASS" if data.get("function_intelligence",{}).get("groups") else "INCOMPLETE" if runtime and interactive else "SKIPPED","detail":"exact delivered-script identity and extent; temporal windows only"},
       {"stage":"Graphics rendering","status":"PASS" if data["graphics"].get("contexts") else "INCOMPLETE" if graphics and data["graphics"].get("canvases") else "SKIPPED","detail":"observed context and aggregate calls only"},
       {"stage":"Visual change samples","status":"PASS" if any(x.get("visual_changed_percent") is not None for x in data["behavior"]) else "INCOMPLETE" if visual and interactive else "SKIPPED","detail":"downsampled canvas screenshot comparison, no pixels exported"},
       {"stage":"WebAssembly artifacts","status":"PASS" if data["wasm"] and all(x.get("structural_status")=="observed" for x in data["wasm"]) else "INCOMPLETE" if data["wasm"] else "SKIPPED","detail":"observed delivered modules only"},

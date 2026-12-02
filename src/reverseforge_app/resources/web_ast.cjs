@@ -17,7 +17,7 @@ function walk(n,parent,owner=0){
  if(type==='FunctionDeclaration'||type==='FunctionExpression'||type==='ArrowFunctionExpression'||type==='ObjectMethod'||type==='ClassMethod'){
    let id=functions.length+1;
    if(id<=funcCap){let name=n.id?.name||((parent?.type==='VariableDeclarator'&&parent.id?.type==='Identifier')?parent.id.name:null);
-   functions.push({id,kind:type,parameters:n.params?.length||0,component_candidate:false,api_indicators:[]});
+   functions.push({id,start:n.start,end:n.end,loc_start:[n.loc.start.line-1,n.loc.start.column],loc_end:[n.loc.end.line-1,n.loc.end.column],kind:type,parameters:n.params?.length||0,component_candidate:false,api_indicators:[]});
    if(name){if(!named.has(name))named.set(name,[]);named.get(name).push(id)}owner=id;}
  }
  if(type==='ImportDeclaration'||type==='ExportNamedDeclaration'||type==='ExportAllDeclaration'){

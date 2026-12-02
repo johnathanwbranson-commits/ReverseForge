@@ -44,11 +44,12 @@ try:
   assert "list grew" in outcomes and "list shrank" in outcomes and "checked state changed" in outcomes and "editor visibility changed" in outcomes,outcomes
   assert sum(d["storage_operations"].values())>0
   assert d["runtime"],"runtime sample missing"
+  assert d["function_intelligence"]["groups"],d["function_intelligence"]
   assert "filter-associated list change" in outcomes,outcomes
   assert len(d["scripts"])==1 and d["duplicate_scripts"]>=1
   assert next(x for x in d["ledger"] if x["stage"]=="Interactive transitions")["status"]=="PASS"
   with zipfile.ZipFile(r["zip"]) as z:
-   assert len(z.namelist())==11,z.namelist()
+   assert len(z.namelist())==12 and "function-intelligence.json" in z.namelist(),z.namelist()
    for n in z.namelist():assert PRIVATE not in z.read(n).decode(),n
   print("PASS complete workflow recording, close finalization, deduplication and split package privacy",flush=True)
 finally:server.shutdown();server.server_close()

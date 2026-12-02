@@ -23,8 +23,8 @@ Initial project/explorer implementation is on develop only; not part of the stab
 
 - [x] Initial development implementation of persistent local investigation projects: preserve evidence sessions, notes, run comparisons and explicit imports without overwriting original results.
 - [x] Initial development implementation of interactive architecture explorer: search functions, inspect incoming/outgoing candidate relationships, trace evidence and navigate saved runs.
-- [ ] Improve semantic labels and application-versus-library attribution, with confidence and unresolved cases visible.
-- [ ] Improve UI event-to-function correlation without claiming unverified causality.
+- [ ] Improve semantic labels and application-versus-library attribution, with confidence and unresolved cases visible. **Preview:** bounded inline-map provenance and native subsystem classification implemented; authenticated attribution remains open.
+- [ ] Improve UI event-to-function correlation without claiming unverified causality. **Preview:** browser action-window function matches and an interactive evidence view implemented; causal handler mapping remains open.
 - [ ] Evidence-linked feature investigation and incremental analysis; validate an independent archive-manager implementation against a native handoff.
 - [ ] Validate large inventories, project persistence, packaged application and regression tests before releasing.
 

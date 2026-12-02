@@ -3,6 +3,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 import collections,hashlib,json,os,re,tempfile,uuid,zipfile
 from reverseforge_app.core import engine as E
+from reverseforge_app.engines import native_intelligence as NI
 
 MAX_BYTES=64*1024*1024
 MAX_NODES=30000
@@ -94,7 +95,7 @@ def parse_web(raw):
             f=obj(f);k=ident(f.get("id"))
             if not k:continue
             apis=", ".join(label(v,40) for v in seq(f.get("api_indicators"))[:30])
-            g.node(prefix+":"+k,"Function "+k,f.get("semantic_label") or "unclassified",apis or "No classified API indicator",prefix)
+            g.node(prefix+":"+k,"Function "+k,f.get("semantic_label") or "unclassified",(apis or "No classified API indicator")+" | Provenance: "+label(f.get("provenance","unresolved")),prefix)
         for e in seq(a.get("name_match_edges"))[:MAX_EDGES]:
             e=obj(e);x=ident(e.get("from"));y=ident(e.get("to"))
             if x and y:g.edge(prefix if x=="0" else prefix+":"+x,prefix+":"+y)
@@ -103,6 +104,17 @@ def parse_web(raw):
         if x.get("status") in ("INCOMPLETE","FAILED","CANCELLED"):g.partial=True
     for i,x in enumerate(seq(d.get("behavior"))[:150],1):
         x=obj(x);g.behaviors.append({"id":i,"outcome":label(x.get("outcome","")),"route":label(x.get("route","")),"tool":label(x.get("active_tool_candidate",""))})
+    digests={x["sha256"]:x["id"] for x in g.scripts}
+    for i,x in enumerate(seq(d.get("behavior"))[:150]):
+        links=[];observations=[]
+        for r in seq(obj(x).get("runtime_function_candidates"))[:100]:
+            r=obj(r);prefix=digests.get(r.get("script_sha256"));fid=ident(r.get("function_id"))
+            key=(prefix+":"+fid) if prefix and fid else ""
+            if key in g.nodes:
+                links.append(key)
+                observations.append({"id":key,"calls_in_sample":r.get("calls_in_sample") if type(r.get("calls_in_sample"))==int else None,"also_seen_idle":r.get("also_seen_idle") is True})
+                if "observed in action window" not in g.nodes[key]["detail"]:g.nodes[key]["detail"]=label(g.nodes[key]["detail"]+" | observed in action window",600)
+        g.behaviors[i]["functions"]=links;g.behaviors[i]["function_observations"]=observations
     for x in seq(d.get("features"))[:1000]:
         x=obj(x);refs=[v for v in seq(x.get("behavior_groups")) if type(v)==int and 1<=v<=len(g.behaviors)]
         g.features.append({"name":label(x.get("candidate","")),"route":label(x.get("route","")),"confidence":label(x.get("confidence","candidate")),"evidence":label(x.get("evidence",""),600),"validation":label(x.get("validation",""),600),"groups":refs})
@@ -127,7 +139,15 @@ def parse_native(raw):
     for a,b,name,ext in calls:
         if ext and b not in g.nodes:g.node(b,name or b,"External interface","Direct external reference","native inventory")
         g.edge(a,b)
-    g.partial=any(end.get(k) for k in ("function_cap","string_cap","edge_cap"))
+    classified=NI.classify_inventory(raw)
+    for row in classified["functions"]:
+        n=g.nodes.get(row["id"])
+        if not n:continue
+        roles=row["roles"]
+        if roles:
+            n["group"]=label(roles[0]["category"])
+            n["detail"]=label("Static categories: "+", ".join(x["category"] for x in roles)+" | "+row["origin"],600)
+    g.partial=classified["partial"]
     g.coverage=[{"stage":"Native procedure inventory","status":"INCOMPLETE" if g.partial or g.capped else "OBSERVED","detail":"Static direct references only; no execution or recovered algorithms"}]
     return g
 def graph_for(kind,raw):

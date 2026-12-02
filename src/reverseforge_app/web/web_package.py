@@ -17,6 +17,7 @@ def write_package(folder,data):
       "storage.json":{"snapshots":[{"label":s["label"],"counts":s.get("detail",{}).get("storage",{})} for s in snaps],"operations":data.get("storage_operations",{}),"anonymous_json_shapes":data.get("storage_shapes",[])},
       "coverage.json":{"status":data["status"],"ledger":data["ledger"],"limits":data["limits"],"observation_errors":data.get("observation_errors",0)}
     }
+    if data.get("function_intelligence"):docs["function-intelligence.json"]=data["function_intelligence"]
     if data.get("graphics_enabled") or data.get("wasm"):docs["graphics.json"]={"application_class":data.get("application_class"),"rendering":data.get("graphics",{}),"wasm":data.get("wasm",[]),"limits":"Main-frame instrumentation; aggregate calls and composited visual differences, not recovered scene objects."}
     if data.get("adaptive"):docs["adaptive.json"]={"decisions":data.get("adaptive_decisions",[]),"ceiling":data.get("analysis_ceiling"),"feature_correlation":data.get("feature_correlation"),"implementation_proposal":data.get("implementation_proposal",[])}
     for name,obj in docs.items():(folder/name).write_text(json.dumps(obj,indent=2,ensure_ascii=False),encoding="utf-8")
@@ -54,6 +55,7 @@ def write_package(folder,data):
             gints=sorted({v for e in ev for v in e.get("graphic_intent",[])})
             if gints:desc+=" | graphics clues: "+", ".join(gints)
         lines.append(f"- {i}. {desc} → {x['outcome']}. Deltas: "+(", ".join(f"{k} {v:+d}" for k,v in x.get("delta",{}).items()) or "none")+"; storage operations: "+str(sum(x.get("storage_operations",{}).values()))+". Temporal association, not proof of causality.")
+        if x.get("runtime_function_candidates"):lines.append("  Temporally observed functions: "+str(len(x["runtime_function_candidates"]))+" listed; see function-intelligence.json (not handler identity).")
         if x.get("active_tool_candidate"):lines.append("  Prior selected tool candidate: "+x["active_tool_candidate"])
         if x.get("render_operations"):lines.append("  Rendering: "+", ".join(f"{k} +{v}" for k,v in x["render_operations"].items()))
         if x.get("visual_changed_percent") is not None:lines.append("  Sampled changed pixels: "+str(x["visual_changed_percent"])+"% (composited canvas region)")
@@ -64,8 +66,11 @@ def write_package(folder,data):
         a=s["ast"];lines.append(f"- Script {i}: {s['bytes']:,} bytes; {a.get('functions',0):,} function nodes; {len(a.get('name_match_edges',[])):,} candidate relationships. Status: {a.get('status')}; truncated: {a.get('truncated',False)}.")
         if a.get("attempts"):lines.append("  Budget attempts: "+", ".join(x["preset"]+(" (truncated)" if x["truncated"] else " ("+x["status"]+")") for x in a["attempts"]))
         if s.get("attribution"):lines.append("  Bundle classification: "+s["attribution"]["bundle_class"]+"; prioritized functions: "+str(len(s["attribution"]["prioritized_functions"])))
+        if s.get("function_provenance"):lines.append("  Source provenance: "+str(s["function_provenance"]["counts"])+" | "+s["function_provenance"]["status"])
         if a.get("api_calls"):lines.append("  API indicators: "+", ".join(f"{k}={v}" for k,v in a["api_calls"].items()))
         if a.get("semantic_groups"):lines.append("  Semantic groups: "+", ".join(f"{k}={v}" for k,v in a["semantic_groups"].items()))
+    if data.get("function_intelligence"):
+        q=data["function_intelligence"];lines.append("Runtime function mapping: "+str(q["unique_executed_functions"])+" unique matched functions; "+str(len(q["groups"]))+" action-linked groups; "+str(q["unmatched_range_observations"])+" unmatched range observations. "+q["limits"])
     lines.append("Counts include bundled libraries; inferred categories are not confirmed application functions. Full structural inventories: javascript.json.")
     lines+=["","## Network and storage"]
     seen=set()

@@ -5,6 +5,7 @@ from reverseforge_app.core import engine as E
 from reverseforge_app.reports import evidence_pack as EP
 from reverseforge_app.engines import feature_evidence as FE
 from reverseforge_app.engines import deep_evidence as DE
+from reverseforge_app.engines import native_intelligence as NI
 from reverseforge_app.core import performance as P
 from reverseforge_app.reports.handoff import build_report
 
@@ -68,7 +69,7 @@ def run(path,info=None,deep=False,settings=None):
     if not info.get("sha256"):raise ValueError("Fingerprint is missing.")
     j=E.M.current(); runfolder=E.job_dir("one-click")
     EP.write_manifest(runfolder,info,"one-click")
-    sections={"Performance configuration":P.describe(b)};ledger=[]; planned=["Fingerprint verification","Dependency inventory","Feature interface categorization","Related binaries and dynamic loading clues","Relevant printable strings","Menu and dialog resources"]+[name for _,name in STATIC]+(["Ghidra procedure, call graph and string analysis"] if deep else [])+(["Related DLL deep analysis"] if deep and b["related_deep"] else [])+["Generate handoff"]
+    sections={"Performance configuration":P.describe(b)};ledger=[]; planned=["Fingerprint verification","Dependency inventory","Feature interface categorization","Related binaries and dynamic loading clues","Relevant printable strings","Menu and dialog resources"]+[name for _,name in STATIC]+(["Ghidra procedure, call graph and string analysis","Native function intelligence"] if deep else [])+(["Related DLL deep analysis"] if deep and b["related_deep"] else [])+["Generate handoff"]
     total=len(planned); completed=0; stopped=False
     report_path=runfolder/(re.sub(r"[^A-Za-z0-9_.-]+","-",p.stem)[:70]+"-development-handoff.txt")
     # Include prior user-created experiments and observations, not duplicates of current inspections.
@@ -178,6 +179,18 @@ def run(path,info=None,deep=False,settings=None):
                 end(label,"INCOMPLETE" if result["partial"] else "PASS",("CACHE HIT; " if result.get("cached") else "")+f'{result["counts"]["functions"]} procedures; {result["counts"]["edges"]} direct relationships; {result["counts"]["strings"]} defined strings')
             except InterruptedError:raise
             except Exception as ex:end(label,"CANCELLED" if j and j.cancel.is_set() else "INCOMPLETE",str(ex))
+            E.M.check_cancel();label="Native function intelligence";begin(label)
+            try:
+                raw_path=f/"native-inventory.jsonl"
+                if not raw_path.is_file():end(label,"SKIPPED","No completed native inventory")
+                else:
+                    if raw_path.stat().st_size>64*1024*1024:raise ValueError("Classification input exceeds 64 MiB")
+                    intelligence=NI.classify_inventory(raw_path.read_bytes())
+                    (runfolder/"native-intelligence.json").write_text(json.dumps(intelligence,indent=2),encoding="utf-8")
+                    sections[label]=f'{intelligence["classified"]}/{intelligence["procedures"]} procedures with subsystem clues. Category counts: '+json.dumps(intelligence["category_counts"])+". "+intelligence["limits"]+" Detailed anonymous category references: native-intelligence.json."
+                    end(label,"INCOMPLETE" if intelligence["partial"] else "PASS",f'{intelligence["classified"]} classified procedure candidates; {intelligence["unclassified"]} unresolved')
+            except InterruptedError:raise
+            except Exception as ex:end(label,"INCOMPLETE","Classification unavailable; original inventory retained")
         if deep and b["related_deep"]:
             E.M.check_cancel();label="Related DLL deep analysis";begin(label)
             rows=json.loads((runfolder/"related.json").read_text(encoding="utf-8"))["inspected"] if (runfolder/"related.json").is_file() else []

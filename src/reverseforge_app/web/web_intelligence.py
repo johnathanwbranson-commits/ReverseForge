@@ -126,7 +126,7 @@ def ast_summary(raw,depth='balanced'):
     if not parser.exists() or not helper.exists():return {"status":"parser unavailable"}
     try:
         r=subprocess.run([str(E.NODE),str(helper),str(parser),depth],input=raw,capture_output=True,timeout=30 if depth=="extended" else 20 if depth=="deep" else 12,creationflags=E.CREATE_NO_WINDOW,env=E.environment())
-        if r.returncode or len(r.stdout)>6000000:return {"status":"parser incomplete"}
+        if r.returncode or len(r.stdout)>16000000:return {"status":"parser incomplete"}
         return json.loads(r.stdout)
     except Exception:return {"status":"parser incomplete"}
 TESTS={"add item":"Create an original sample item and verify the visible list grows once.",

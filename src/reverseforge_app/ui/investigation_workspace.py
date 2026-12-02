@@ -48,6 +48,22 @@ class InvestigationWorkspace(tk.Toplevel):
         self.detail=app.label(lower,"",9,MUTED);self.detail.config(wraplength=680,justify="left");self.detail.pack(anchor="w",padx=8,pady=6)
         self.feature_text=self.text_tab("Features & evidence")
         self.coverage_text=self.text_tab("Coverage & comparison")
+        action=tk.Frame(self.tabs,bg=PANEL);self.tabs.add(action,text="Action-to-function evidence")
+        app.label(action,"Select an action window; double-click a function to navigate.",10,MUTED).pack(anchor="w",padx=8,pady=8)
+        action_body=ttk.Panedwindow(action,orient="vertical");action_body.pack(fill="both",expand=True,padx=8,pady=4)
+        upper=tk.Frame(action_body,bg=PANEL);action_body.add(upper,weight=1)
+        self.action_list=ttk.Treeview(upper,columns=("outcome","matches"),show="headings",height=7)
+        self.action_list.heading("outcome",text="Observed group / outcome");self.action_list.heading("matches",text="Linked functions");self.action_list.column("matches",width=120,stretch=False)
+        sc=ttk.Scrollbar(upper,command=self.action_list.yview);sc.pack(side="right",fill="y");self.action_list.config(yscrollcommand=sc.set);self.action_list.pack(fill="both",expand=True)
+        self.action_list.bind("<<TreeviewSelect>>",self.pick_action)
+        bottom=tk.Frame(action_body,bg=PANEL);action_body.add(bottom,weight=2)
+        self.action_functions=ttk.Treeview(bottom,columns=("function","role","calls","idle"),show="headings",height=8)
+        for key,title,width in [("function","Function ID",125),("role","Semantic clue",220),("calls","Calls in sample",95),("idle","Also seen idle",95)]:
+            self.action_functions.heading(key,text=title);self.action_functions.column(key,width=width,stretch=key=="role")
+        sc=ttk.Scrollbar(bottom,command=self.action_functions.yview);sc.pack(side="right",fill="y");self.action_functions.config(yscrollcommand=sc.set);self.action_functions.pack(fill="both",expand=True)
+        self.action_functions.bind("<Double-1>",self.open_action_function)
+        ttk.Button(action,text="Explore selected function",command=self.open_action_function).pack(anchor="e",padx=8,pady=6)
+        self.action_note=app.label(action,"Windows show temporal association only; background work may also execute.",9,MUTED);self.action_note.config(wraplength=700,justify="left");self.action_note.pack(anchor="w",padx=8,pady=(0,8))
         notes=tk.Frame(self.tabs,bg=PANEL);self.tabs.add(notes,text="Project notes")
         app.label(notes,"Local notes (not automatically exported)",10,MUTED).pack(anchor="w",pady=6,padx=8)
         self.notes_box=tk.Text(notes,bg=BG,fg=INK,wrap="word",insertbackground=INK);self.notes_box.pack(fill="both",expand=True,padx=8,pady=6)
@@ -79,7 +95,7 @@ class InvestigationWorkspace(tk.Toplevel):
         self.pid=self.project_rows[idx[0]]["id"];self.rid=None;self.graph=None;self.selected=None
         try:
             d=self.store.metadata(self.pid);self.notes_box.delete("1.0","end");self.notes_box.insert("1.0",d.get("notes",""))
-            self.refresh_runs();self.search();self.draw();self.set_text(self.feature_text,"Select a saved run.");self.set_text(self.coverage_text,"Select a saved run.")
+            self.refresh_runs();self.search();self.draw();self.refresh_actions();self.set_text(self.feature_text,"Select a saved run.");self.set_text(self.coverage_text,"Select a saved run.")
             self.banner.config(text=d["name"]+" | Local project")
         except Exception as e:self.error(e)
     def refresh_runs(self,select=None):
@@ -117,16 +133,37 @@ class InvestigationWorkspace(tk.Toplevel):
         try:
             self.rid=self.run_rows[sel[0]]["id"];r,self.graph=self.store.load(self.pid,self.rid);self.selected=None
             groups=sorted({x["group"] for x in self.graph.nodes.values()});self.groups.config(values=["All groups"]+groups);self.group.set("All groups");self.query.set("")
-            self.search();self.draw();self.detail.config(text="")
+            self.search();self.draw();self.refresh_actions();self.detail.config(text="")
             g=self.graph;lines=["FEATURE EVIDENCE — candidate claims only",""]
             for f in g.features:
                 lines.extend([f["name"]+" | "+f["confidence"],"Route: "+f["route"],f["evidence"],"Validation: "+f["validation"]])
                 for i in f["groups"]:
                     x=g.behaviors[i-1];lines.append(f"  Group {i}: {x['outcome']} | {x['tool']} | {x['route']}")
+                    if x.get('functions'):lines.append('    Observed window candidates: '+', '.join(x['functions'][:20]))
                 lines.append("")
             self.set_text(self.feature_text,"\n".join(lines) if g.features else "No structured feature candidates in this run.")
             self.set_text(self.coverage_text,"Integrity verified: "+r["sha256"]+"\n\n"+json.dumps(g.summary(),indent=2)+"\n\n"+"\n".join(x["status"]+" | "+x["stage"]+" | "+x["detail"] for x in g.coverage)+"\n\n"+("Web edges are name-match candidates, not resolved calls." if g.kind=="web" else "Native edges are static direct references, not executed calls."))
-        except Exception as e:self.graph=None;self.search();self.draw();self.error(e)
+        except Exception as e:self.graph=None;self.search();self.draw();self.refresh_actions();self.error(e)
+    def refresh_actions(self):
+        self.action_list.delete(*self.action_list.get_children());self.action_functions.delete(*self.action_functions.get_children())
+        if not self.graph:return
+        for row in self.graph.behaviors:
+            refs=row.get("function_observations",[])
+            self.action_list.insert("","end",iid=str(row["id"]),values=(str(row["id"])+". "+row["outcome"],len(refs)))
+    def pick_action(self,event=None):
+        self.action_functions.delete(*self.action_functions.get_children())
+        selected=self.action_list.selection()
+        if not selected or not self.graph:return
+        row=self.graph.behaviors[int(selected[0])-1]
+        for obs in row.get("function_observations",[]):
+            key=obs["id"]
+            if key not in self.graph.nodes or self.action_functions.exists(key):continue
+            node=self.graph.nodes[key]
+            self.action_functions.insert("","end",iid=key,values=(key,node["group"],obs.get("calls_in_sample"),"Yes" if obs["also_seen_idle"] else "Not sampled"))
+    def open_action_function(self,event=None):
+        selected=self.action_functions.selection()
+        if not selected or not self.graph:return
+        self.tabs.select(0);self.navigate(selected[0])
     def search(self):
         self.tree.delete(*self.tree.get_children());self.node_ids={}
         if self.graph is None:self.counts.config(text="No run selected");return

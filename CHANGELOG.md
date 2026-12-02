@@ -5,7 +5,8 @@
 - Local investigation projects with immutable copied evidence sessions, integrity verification, duplicate detection and local notes.
 - Searchable web/native function explorer, direct incoming/outgoing graph navigation, feature evidence and run comparison.
 - Import structured web evidence/ZIP or native inventory JSONL; connect completed browser runs and matching native one-click inventories to projects.
-- Cross-run identity matching and dynamic event-to-function attribution remain future work.
+- Exact delivered-script identity and function-extent mapping for bounded browser action-window observations; inline source-map provenance candidates; native static subsystem classification.
+- Cross-run identity matching, authenticated library attribution, causal handler mapping and native runtime correlation remain future work.
 
 ## v0.10.0
 
