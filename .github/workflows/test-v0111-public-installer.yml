@@ -1,0 +1,80 @@
+name: Smoke test published ReverseForge v0.11.1 installer
+on:
+  push:
+    branches: [test/v0111-public-installer]
+    paths: [.github/workflows/test-v0111-public-installer.yml]
+permissions: {}
+jobs:
+  installed-app:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check clean Windows runner and verify published installer
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{D3944EBC-A17D-4E97-A61B-8457798B6722}_is1'
+          $defaultHome = Join-Path $env:LOCALAPPDATA 'Programs\ReverseForge'
+          if ((Test-Path $defaultHome) -or (Test-Path $key)) { throw 'ReverseForge already installed' }
+          $os = Get-CimInstance Win32_OperatingSystem
+          Write-Host "OS: $($os.Caption) build $($os.BuildNumber); $($os.OSArchitecture)"
+          $path = Join-Path $env:RUNNER_TEMP 'ReverseForge-Setup-0.11.1-x64.exe'
+          $uri = 'https://github.com/johnathanwbranson-commits/ReverseForge/releases/download/v0.11.1/ReverseForge-Setup-0.11.1-x64.exe'
+          Invoke-WebRequest -UseBasicParsing -Uri $uri -OutFile $path
+          $hash = (Get-FileHash $path -Algorithm SHA256).Hash
+          if ($hash -ne '67b5bfbdcc6ebfe94d44228a60b2c4fabefde7242c2dfff153860a76225a373d') { throw "Unexpected installer SHA-256: $hash" }
+          Write-Host "Downloaded official release; SHA-256 matched: $hash"
+          Write-Host "Authenticode: $((Get-AuthenticodeSignature $path).Status)"
+      - name: Install and verify installed files and shortcuts
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'ReverseForge-Setup-0.11.1-x64.exe'
+          $log = Join-Path $env:RUNNER_TEMP 'reverseforge-install.log'
+          $p = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/SP-','/NORESTART','/TASKS=desktopicon',"/LOG=""$log""") -PassThru -Wait
+          Write-Host "Installer exit: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { if (Test-Path $log) { Get-Content $log -Tail 25 }; throw 'Install failed' }
+          $homeDir = Join-Path $env:LOCALAPPDATA 'Programs\ReverseForge'
+          foreach ($file in @('ReverseForge.exe','DependencySetup\DependencySetup.exe','_internal\VERSION','USER_MANUAL.md','unins000.exe')) {
+            if (!(Test-Path (Join-Path $homeDir $file) -PathType Leaf)) { throw "Missing installed file: $file" }
+          }
+          $ver = (Get-Content (Join-Path $homeDir '_internal\VERSION') -Raw).Trim()
+          if ($ver -ne '0.11.1') { throw "Unexpected installed version: $ver" }
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{D3944EBC-A17D-4E97-A61B-8457798B6722}_is1'
+          $record = Get-ItemProperty $key
+          if ($record.DisplayVersion -ne '0.11.1') { throw 'Wrong version in uninstall registration' }
+          $sh = New-Object -ComObject WScript.Shell
+          $start = Join-Path ([Environment]::GetFolderPath('Programs')) 'ReverseForge\ReverseForge.lnk'
+          $desktop = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'ReverseForge.lnk'
+          foreach ($link in @($start, $desktop)) {
+            if (!(Test-Path $link -PathType Leaf)) { throw "Missing shortcut: $link" }
+            if ($sh.CreateShortcut($link).TargetPath -ne (Join-Path $homeDir 'ReverseForge.exe')) { throw "Wrong shortcut target: $link" }
+          }
+          Write-Host "Installed $ver; application, dependency setup, uninstall registration, Start menu and desktop shortcuts verified."
+      - name: Launch installed app in its GUI smoke mode
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\ReverseForge\ReverseForge.exe'
+          $smokeLog = Join-Path $env:RUNNER_TEMP 'reverseforge-gui.txt'
+          $p=Start-Process -FilePath $exe -ArgumentList @('--smoke','--smoke-log',"""$smokeLog""") -PassThru
+          if (!$p.WaitForExit(90000)) { $p.Kill(); throw 'GUI smoke timed out' }
+          if ($p.ExitCode -ne 0 -or !(Test-Path $smokeLog -PathType Leaf)) { throw "GUI smoke failed: exit $($p.ExitCode), no successful smoke record" }
+          $result=Get-Content $smokeLog -Raw
+          if ($result -notmatch '^GUI created: \d+ \d+; version 0\.11\.1;') { throw "Unexpected GUI result: $result" }
+          Write-Host ($result -replace '; workspace .*','')
+      - name: Verify silent uninstall
+        if: always()
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $homeDir = Join-Path $env:LOCALAPPDATA 'Programs\ReverseForge'
+          $uninstaller = Join-Path $homeDir 'unins000.exe'
+          if (!(Test-Path $uninstaller)) { Write-Host 'No installed uninstaller available'; exit 0 }
+          $p=Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Uninstaller returned $($p.ExitCode)" }
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{D3944EBC-A17D-4E97-A61B-8457798B6722}_is1'
+          if ((Test-Path (Join-Path $homeDir 'ReverseForge.exe')) -or (Test-Path $key)) { throw 'Uninstall left application or registration' }
+          foreach ($link in @((Join-Path ([Environment]::GetFolderPath('Programs')) 'ReverseForge\ReverseForge.lnk'),(Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'ReverseForge.lnk'))) {
+            if (Test-Path $link) { throw "Uninstall left shortcut: $link" }
+          }
+          Write-Host 'Uninstall removed application, registration and shortcuts.'
