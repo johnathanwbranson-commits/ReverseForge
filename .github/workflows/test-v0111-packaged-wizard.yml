@@ -1,0 +1,72 @@
+name: Verify installed first-run wizard and portable startup
+on:
+  push:
+    branches: [test/v0111-public-installer]
+    paths: [.github/workflows/test-v0111-packaged-wizard.yml]
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Verify published EXE and ZIP, install, and check the normal first-run wizard
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = 'https://github.com/johnathanwbranson-commits/ReverseForge/releases/download/v0.11.1'
+          $setup = Join-Path $env:RUNNER_TEMP 'ReverseForge-Setup-0.11.1-x64.exe'
+          $zip = Join-Path $env:RUNNER_TEMP 'ReverseForge-Portable-0.11.1-x64.zip'
+          $install = Join-Path $env:LOCALAPPDATA 'Programs\ReverseForge'
+          if (Test-Path $install) { throw 'Unexpected existing install' }
+          Invoke-WebRequest "$base/ReverseForge-Setup-0.11.1-x64.exe" -OutFile $setup
+          Invoke-WebRequest "$base/ReverseForge-Portable-0.11.1-x64.zip" -OutFile $zip
+          if ((Get-FileHash $setup).Hash -ne '67b5bfbdcc6ebfe94d44228a60b2c4fabefde7242c2dfff153860a76225a373d') { throw 'Wrong EXE SHA-256' }
+          if ((Get-FileHash $zip).Hash -ne 'c61d944e75377d6b4906dd91875cd2f6e76ee2423b00b710067724c5f7c850fd') { throw 'Wrong ZIP SHA-256' }
+          Write-Host 'Both published SHA-256 checks passed'
+          $s=Start-Process $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/SP-','/NORESTART') -Wait -PassThru
+          if($s.ExitCode -ne 0){throw "Install failed: $($s.ExitCode)"}
+          $env:REVERSEFORGE_WORKSPACE = Join-Path $env:RUNNER_TEMP 'fresh-user-workspace'
+          $env:REVERSEFORGE_REA_HOME = Join-Path $env:RUNNER_TEMP 'fresh-user-engines'
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class RFWindow {
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(IntPtr cls, string title);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
+          }
+          '@
+          $p=Start-Process (Join-Path $install 'ReverseForge.exe') -PassThru
+          try {
+            $visible=$false
+            for($i=0;$i -lt 50;$i++){
+              if($p.HasExited){throw "App exited: $($p.ExitCode)"}
+              $h=[RFWindow]::FindWindow([IntPtr]::Zero,'ReverseForge | Getting started')
+              if($h -ne [IntPtr]::Zero -and [RFWindow]::IsWindowVisible($h)){$visible=$true;break}
+              Start-Sleep -Seconds 1
+            }
+            if(!$visible){throw 'Getting started window did not appear'}
+            if(Test-Path $env:REVERSEFORGE_REA_HOME){throw 'Unexpected dependency directory was created during first run'}
+            Write-Host 'Packaged v0.11.1 opened the actual Getting started wizard on normal launch without starting dependency setup.'
+          } finally {
+            if(!$p.HasExited){$p.Kill();$null=$p.WaitForExit(10000)}
+          }
+      - name: Verify the portable build starts even if the wizard test fails
+        if: always()
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'ReverseForge-Portable-0.11.1-x64.zip'
+          if ((Get-FileHash $zip).Hash -ne 'c61d944e75377d6b4906dd91875cd2f6e76ee2423b00b710067724c5f7c850fd') { throw 'Wrong ZIP checksum' }
+          $portable=Join-Path $env:RUNNER_TEMP 'portable'
+          Expand-Archive -LiteralPath $zip -DestinationPath $portable
+          $pe=@(Get-ChildItem $portable -Filter ReverseForge.exe -Recurse -File)
+          if($pe.Count -ne 1){throw "Expected one portable application; got $($pe.Count)"}
+          $env:REVERSEFORGE_WORKSPACE=Join-Path $env:RUNNER_TEMP 'portable-workspace'
+          $log=Join-Path $env:RUNNER_TEMP 'portable-smoke.txt'
+          $p=Start-Process $pe[0].FullName -ArgumentList @('--smoke','--smoke-log',"""$log""") -PassThru
+          if(!$p.WaitForExit(90000)){$p.Kill();throw 'Portable did not exit its smoke test'}
+          if($p.ExitCode -ne 0 -or !(Test-Path $log)){throw "Portable launch failed: $($p.ExitCode)"}
+          if((Get-Content $log -Raw) -notmatch 'GUI created: \d+ \d+; version 0\.11\.1;'){throw 'Invalid portable startup result'}
+          Write-Host 'Portable v0.11.1 GUI started successfully.'
