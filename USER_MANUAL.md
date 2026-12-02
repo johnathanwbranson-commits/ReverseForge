@@ -1,10 +1,10 @@
 # ReverseForge User Manual
 
-Version 0.9.0 | Windows desktop | Preview release
+Version 0.11.0 | Windows desktop
 
 ## 1. Introduction
 
-ReverseForge is a local binary and firmware investigation workbench. It combines read-only file inspection, external analysis engines, persistent evidence and portable development handoffs. Use it to investigate software you own or are authorized to analyze, understand documented interfaces, compare your own test files, and plan independent implementations.
+ReverseForge is a local software, web and firmware investigation workbench. It combines read-only file inspection, external analysis engines, persistent evidence and portable development handoffs. Use it to investigate software you own or are authorized to analyze, understand documented interfaces, compare your own test files, and plan independent implementations.
 
 ReverseForge is not a source-code recovery guarantee, malware sandbox, exploit scanner, or automatic application-cloning system. Static observations do not prove runtime behavior. Opening a target in ReverseForge does not execute it; external parsers still process potentially hostile input. Use an isolated environment for untrusted artifacts. Do not use the program to bypass licensing, access controls or other protections.
 
@@ -44,7 +44,7 @@ For a supported native Windows PE executable or DLL:
 4. Watch the stage counter in **Live monitor**.
 5. Review the automatically opened report. Copy it, save review edits, or open its containing folder.
 
-The pipeline verifies the file hash, scans dependencies, categorizes observed interfaces, and runs REA artifact, import, export, resource and binary metadata inspections. Optional Ghidra analysis indexes procedures, direct call relationships, and defined strings with function references in one headless session. Related components (up to eight immediate siblings) are inspected statically, not recursively decompiled. Standard and extended menu trees and dialog controls are parsed where supported, and DLL name literals are reported as dynamic loading candidates. Ranked function follow-ups and an application-specific roadmap prioritize observed evidence; they do not prove runtime behavior. The last stage saves a development-handoff text file and a JSON stage ledger. Detailed native inventory JSONL, related-binary JSON, and resource JSON remain in the local workspace. The native pass caps collection at 25,000 procedures, 30,000 defined strings, and 150,000 direct relationships. Indirect calls and runtime behavior are not resolved by this pass. Failed or skipped stages are explicitly identified. Cancellation preserves completed observations and generates a partial handoff when possible.
+The pipeline verifies the file hash, scans dependencies, categorizes observed interfaces, and runs REA artifact, import, export, resource and binary metadata inspections. Optional Ghidra analysis indexes procedures, direct call relationships, and defined strings with function references in one headless session. Related components (up to eight immediate siblings) are inspected statically; optional bounded deep DLL analysis can inspect selected candidates separately. Standard and extended menu trees and dialog controls are parsed where supported, and DLL name literals are reported as dynamic loading candidates. Ranked function follow-ups and an application-specific roadmap prioritize observed evidence; they do not prove runtime behavior. The last stage saves a development-handoff text file and a JSON stage ledger. Detailed native inventory JSONL, related-binary JSON, and resource JSON remain in the local workspace. The native pass caps collection at 25,000 procedures, 30,000 defined strings, and 150,000 direct relationships. Indirect calls and runtime behavior are not resolved by this pass. Failed or skipped stages are explicitly identified. Cancellation preserves completed observations and generates a partial handoff when possible.
 
 This is an evidence-collection workflow, not exhaustive decompilation. It does not infer an application's complete functionality, discover every algorithm, execute target code or automatically test hardware. A report may be useful even if a deep analysis fails.
 
@@ -119,3 +119,9 @@ Use Help > Check for updates for a manual check. Help > Update check preference 
 ## Web Intelligence (v0.10)
 
 Open Web Intelligence, enter an authorized URL, confirm authorization, and choose Automatic, Interactive, or Combined. Adaptive Intelligence is enabled by default. Interactive Adaptive includes responsive snapshots, graphics detection, optional visual and runtime coverage, and bounded JavaScript retries. In the separate browser use synthetic content to demonstrate workflows. Finish recording to analyze captured scripts and export evidence. The progress bar is indeterminate; elapsed time and current stage are shown. Open report folder for the full web-handoff.zip, review before sharing. Scope is restricted to authorized origins; blocked resources can change the observed behavior. No backend recovery or guaranteed reproduction. The Help > Getting started / readiness screen opens optional Dependency Setup. See WEB_ANALYSIS.md for limits and manual preferences.
+
+## Investigation Projects and relationship intelligence (v0.11)
+
+Open Investigation Projects from the sidebar. Create a project and import a web handoff ZIP, evidence.json or completed native inventory JSONL. Save notes, reopen evidence and compare same-type sessions. The Architecture explorer searches direct and inferred categories; Action-to-function evidence lists ranked browser observations; Relationship intelligence provides anchors and bounded three-hop paths. Native deep analysis adds native-intelligence.json, relationship-intelligence.json, module-architecture.json and native-relationship-handoff.zip. Enable related DLL deep analysis explicitly in performance settings. Review each coverage entry; metadata-only module records do not establish runtime loading. See the included INVESTIGATION_PROJECTS.md or repository docs/investigation-projects.md for limits.
+
+For browser analysis see WEB_ANALYSIS.md. For installation readiness use Help > Getting started / readiness.

@@ -39,6 +39,7 @@ Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "USER_MANUAL.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "WEB_ANALYSIS.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "INSTALL.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "docs\investigation-projects.md"; DestDir: "{app}"; DestName: "INVESTIGATION_PROJECTS.md"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "third-party-notices\*"; DestDir: "{app}\third-party-notices"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]

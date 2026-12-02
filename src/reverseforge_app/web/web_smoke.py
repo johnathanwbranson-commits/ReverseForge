@@ -24,7 +24,7 @@ def run(log):
                 assert ledger[k]=="PASS",(k,ledger[k])
             assert len(data["snapshots"])==3 and data["graphics"]["contexts"]["2d"]>=1
             assert data["application_class"]=="graphical editor candidate"
-            with zipfile.ZipFile(out["zip"]) as z:assert z.testzip() is None and {"graphics.json","adaptive.json","javascript.json"}<=set(z.namelist())
+            with zipfile.ZipFile(out["zip"]) as z:assert z.testzip() is None and {"graphics.json","adaptive.json","javascript.json","relationship-intelligence.json"}<=set(z.namelist())
             result={"status":"PASS","ledger":ledger,"snapshots":len(data["snapshots"]),"scripts":len(data["scripts"])}
     except Exception as ex:
         result={"status":"FAIL","error":str(ex)}

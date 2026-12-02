@@ -22,7 +22,7 @@ FONT="Segoe UI"; MONO="Consolas"
 class Forge(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("ReverseForge | v0.11 Development Preview")
+        self.title("ReverseForge | v"+E.VERSION+" | Software Intelligence Workbench")
         self.geometry("1320x850"); self.minsize(1020,650); self.configure(bg=BG)
         try:self.iconbitmap(str(E.RESOURCES/"reverseforge.ico"))
         except tk.TclError:pass
@@ -627,6 +627,9 @@ class Forge(tk.Tk):
 def main():
     if getattr(sys,"frozen",False):
         import ctypes;ctypes.windll.kernel32.SetDllDirectoryW(None)
+    if "--investigation-smoke" in sys.argv:
+        from reverseforge_app.ui import investigation_smoke
+        sys.exit(investigation_smoke.run(sys.argv[sys.argv.index("--investigation-smoke")+1]))
     if "--web-smoke" in sys.argv:
         from reverseforge_app.web import web_smoke as web_smoke
         sys.exit(web_smoke.run(sys.argv[sys.argv.index("--web-smoke")+1]))

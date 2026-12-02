@@ -10,7 +10,7 @@ class InvestigationWorkspace(tk.Toplevel):
     def __init__(self,app,source=None):
         super().__init__(app);self.app=app;self.store=J.Store();self.pid=None;self.rid=None;self.graph=None;self.pending=Path(source) if source else None
         self.project_rows=[];self.run_rows=[];self.node_ids={};self.selected=None
-        self.title("ReverseForge | Investigation projects — v0.11 preview");self.geometry("1240x820");self.minsize(940,640);self.configure(bg=BG)
+        self.title("ReverseForge | Investigation projects — v0.11");self.geometry("1240x820");self.minsize(940,640);self.configure(bg=BG)
         self.protocol("WM_DELETE_WINDOW",self.close)
         head=tk.Frame(self,bg=PANEL,padx=16,pady=12);head.pack(fill="x")
         app.label(head,"INVESTIGATION PROJECTS",20,ACC,bold=True).pack(anchor="w")

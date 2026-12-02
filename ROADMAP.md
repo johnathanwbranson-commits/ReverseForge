@@ -2,34 +2,22 @@
 
 This is a milestone-based public development direction, not a delivery schedule. Releases require passing tests and reviewed packages.
 
-## Current stable: v0.10.0 — Adaptive Web Intelligence
+## Current stable: v0.11.0 - Deep Application Intelligence
 
-- Native PE analysis and editable REA-powered development handoffs; optional Ghidra procedure, direct-call and string inventories, resource and related-binary inspection.
-- Individual Android and firmware analysis workflows, parallel inspection, verified caches, budgets, monitoring and cancellation.
-- Automatic, interactive and combined browser analysis; responsive snapshots, adaptive JavaScript budgets, graphics/gesture observation, optional visual and runtime coverage, anonymous storage shapes and WASM inspection.
-- Evidence-linked feature candidates, structured ZIP handoffs, persistent preferences, first-run readiness, Windows installer and portable ZIP.
-- Organized source packages, tests, stable and development branches, and manual release preparation automation.
+- Persistent local investigation projects, verified evidence copies, notes, comparison and searchable native/web relationship explorer.
+- Browser action-window function evidence, inline source-map provenance clues and native static category candidates.
+- Bounded two-anchor inference, hub candidates, ranked action shortlists and three-hop paths.
+- Prioritized related DLL candidates and module-scoped native handoff ZIPs; optional related deep inspection.
+- Validated initial ArchiveForge independent implementation and ZIP/7z interoperability. See [proof of concept](examples/archiveforge-proof-of-concept.md).
+- Prior native, Android, firmware and adaptive web workflows retained.
 
-## v0.10.x — Reliability (as needed)
+## Reliability and intelligence follow-ups
 
-- [ ] Validate installation and dependency repair on a clean Windows machine.
-- [ ] Exercise the cloud release preparation workflow end to end.
-- [ ] Improve setup diagnostics, cancellation and failure recovery as issues are found.
-- [ ] Benchmark cold and cached performance across representative small and large authorized applications.
-
-## v0.11.0 — Deep Application Intelligence (in development)
-
-Initial project/explorer implementation is on develop only; not part of the stable release.
-
-- [x] Initial development implementation of persistent local investigation projects: preserve evidence sessions, notes, run comparisons and explicit imports without overwriting original results.
-- [x] Initial development implementation of interactive architecture explorer: search functions, inspect incoming/outgoing candidate relationships, trace evidence and navigate saved runs.
-- [ ] Improve semantic labels and application-versus-library attribution, with confidence and unresolved cases visible. **Preview:** bounded inline-map provenance and native subsystem classification implemented; authenticated attribution remains open.
-- [ ] Improve UI event-to-function correlation without claiming unverified causality. **Preview:** browser action-window function matches and an interactive evidence view implemented; causal handler mapping remains open.
-- [ ] Evidence-linked feature investigation and incremental analysis; validate an independent archive-manager implementation against a native handoff.
-- [ ] Validate large inventories, project persistence, packaged application and regression tests before releasing.
-
-- [x] Initial relationship intelligence preview: graph-based candidate inference, action ranking, related-module priority and unified native evidence ZIP.
-- [ ] Validate inferred categories against known implementations; test multi-DLL deep analysis and final packages.
+- [ ] Validate installation on a clean Windows machine and exercise cloud release preparation.
+- [ ] Validate inferred categories against known source and deepen application/library attribution.
+- [ ] Validate multi-DLL deep analysis against representative applications; investigate actual cross-module relationships.
+- [ ] Improve function matching coverage and event specificity without claiming causal handler identity.
+- [ ] Improve setup diagnostics and benchmark representative workloads.
 
 ## v0.12.0 — Dynamic Intelligence (planned)
 
@@ -45,6 +33,6 @@ Initial project/explorer implementation is on develop only; not part of the stab
 
 ## Release policy
 
-Development takes place on focused branches and develop; main is stable source. Published tags and assets remain immutable. No automatic upload of investigation content; use authorized targets only. Current public release: [v0.10.0](https://github.com/johnathanwbranson-commits/ReverseForge/releases/tag/v0.10.0). See the [release process](docs/release-process.md).
+Development takes place on focused branches and develop; main is stable source. Published tags and assets remain immutable. No automatic upload of investigation content; use authorized targets only. Current public release: [v0.11.0](https://github.com/johnathanwbranson-commits/ReverseForge/releases/tag/v0.11.0). See the [release process](docs/release-process.md).
 
 Use [Discussions](https://github.com/johnathanwbranson-commits/ReverseForge/discussions) to propose a use case and [Issues](https://github.com/johnathanwbranson-commits/ReverseForge/issues) for reproducible problems.

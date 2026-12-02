@@ -19,6 +19,7 @@ def main():
        if p.is_file():z.write(p,target+"/"+p.relative_to(folder).as_posix())
      for name in ("README.md","LICENSE","USER_MANUAL.md","INSTALL.md","WEB_ANALYSIS.md","CHANGELOG.md"):
       z.write(root/name,"ReverseForge/"+name)
+     z.write(root/"docs/investigation-projects.md","ReverseForge/INVESTIGATION_PROJECTS.md")
      z.writestr("ReverseForge/Launch-Portable.cmd",'@echo off\r\nset "REVERSEFORGE_WORKSPACE=%~dp0workspace"\r\nstart "" "%~dp0ReverseForge.exe"\r\n')
      z.writestr("ReverseForge/PORTABLE.txt","Extract the entire ZIP to a writable folder. Run Launch-Portable.cmd to keep reports, settings and caches inside that folder. Launching ReverseForge.exe directly uses the normal user workspace. Run DependencySetup/DependencySetup.exe to configure external engines separately. The portable edition does not make Java, REA, Ghidra or WSL portable. Do not move reports containing sensitive data to shared drives.")
     with zipfile.ZipFile(dest) as z:
