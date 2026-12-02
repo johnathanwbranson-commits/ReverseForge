@@ -8,3 +8,14 @@
 6. Merge tested changes into main. Create a new GitHub draft release/tag pointing at that commit, upload the installer, ZIP and checksums, verify all uploaded hashes, then publish it as latest. Leave prior releases untouched.
 
 Current packages are unsigned. Clean Windows installation and separately installed optional engines require validation; CI is not equivalent to a clean-machine install.
+
+## Public Authenticode signing (opt-in)
+
+Choose an approved public-trust signer before a release. Keep credentials in your signing environment; never commit them. Use a modern Windows SDK SignTool from the developer prompt, or set `REVERSEFORGE_SIGNTOOL` to its full executable path.
+
+- Certificate from the current user's certificate store: set `REVERSEFORGE_SIGNING=certificate` and `REVERSEFORGE_CERT_THUMBPRINT` to its explicit thumbprint. The private key must already be available to SignTool.
+- [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/how-to-signing-integrations): authenticate in the signing environment with access limited to the verified Public Trust profile. Set `REVERSEFORGE_SIGNING=artifact`, `REVERSEFORGE_SIGNING_DLIB` to the x64 integration DLL, and `REVERSEFORGE_SIGNING_METADATA` to the Azure metadata JSON. Those files are local to the signing environment.
+
+Build into an empty output folder with `python build_release.py`. The opt-in build signs and verifies the two project executables, then Inno signs and timestamps the installer and uninstaller. A signing or verification problem stops the build; do not distribute partial output. Run `python package_portable.py` **after** signing so both checksums cover the final artifacts. The existing hosted preparation workflow still builds unsigned candidates unless a maintainer provisions a trusted signing environment.
+
+Use a new version and tag rather than replacing released files. Verify the installed uninstaller signature and rerun the WinGet install on a clean Windows runner with protections enabled before creating the catalog PR. Signing does not guarantee immediate SmartScreen reputation.

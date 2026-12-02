@@ -2,6 +2,7 @@
 import importlib.metadata as meta
 import os, shutil, subprocess, sys
 from pathlib import Path
+from windows_signing import WindowsSigner
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE=ROOT/'src/reverseforge_app'
 VERSION=(PACKAGE/'VERSION').read_text(encoding='ascii').strip()
@@ -35,6 +36,7 @@ def desktop():
 def main():
     if "--desktop-only" in sys.argv:
         desktop();return
+    signer=WindowsSigner.from_environment()
     OUTPUT.mkdir(parents=True,exist_ok=True)
     installer=OUTPUT/f"ReverseForge-Setup-{VERSION}-x64.exe"
     if installer.exists():raise RuntimeError("Installer already exists; choose a fresh REVERSEFORGE_RELEASE_DIR or bump VERSION")
@@ -42,9 +44,14 @@ def main():
     if not (ROOT/"dist/ReverseForge/_internal/VERSION").is_file() or (ROOT/"dist/ReverseForge/_internal/VERSION").read_text(encoding="ascii").strip()!=VERSION:
         raise RuntimeError("Desktop build missing or version mismatch")
     run(sys.executable,"-m","PyInstaller","--noconfirm","--clean","--onedir","--console","--name","DependencySetup","--paths",ROOT/"src","--icon",RES/"reverseforge.ico","--add-data",str(PACKAGE/"VERSION")+";.","setup_dependencies.py")
+    if signer:
+        for bundle in ("ReverseForge","DependencySetup"):
+            signer.sign(ROOT/"dist"/bundle/(bundle+".exe"))
     candidates=[Path(os.environ["LOCALAPPDATA"])/"Programs/Inno Setup 6/ISCC.exe",Path("C:/Program Files (x86)/Inno Setup 6/ISCC.exe"),Path("C:/Program Files/Inno Setup 6/ISCC.exe")]
     iscc=next((p for p in candidates if p.is_file()),None)
     if not iscc:raise RuntimeError("Install Inno Setup 6")
-    run(iscc,"/O"+str(OUTPUT),"/DAppVersion="+VERSION,"/DProjectRoot="+str(ROOT),ROOT/"packaging/windows/ReverseForge.iss")
+    signing_flags=signer.inno_options() if signer else ()
+    run(iscc,*signing_flags,"/O"+str(OUTPUT),"/DAppVersion="+VERSION,"/DProjectRoot="+str(ROOT),ROOT/"packaging/windows/ReverseForge.iss")
+    if signer:signer.verify(installer)
     print("Installer built:",installer)
 if __name__=="__main__":main()

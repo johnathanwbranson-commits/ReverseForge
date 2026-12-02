@@ -25,6 +25,10 @@ UninstallDisplayIcon={app}\ReverseForge.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+#ifdef ReverseForgeSign
+SignTool=ReverseForgeRelease
+SignedUninstaller=yes
+#endif
 LicenseFile=LICENSE
 CloseApplications=yes
 RestartApplications=no
