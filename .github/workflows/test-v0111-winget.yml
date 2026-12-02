@@ -113,9 +113,15 @@ jobs:
           & $env:WINGET_EXE source remove --name msstore --disable-interactivity
           $out=Join-Path $env:RUNNER_TEMP 'winget-install.txt'
           $err=Join-Path $env:RUNNER_TEMP 'winget-error.txt'
-          $cmd='install --manifest "'+$env:RF_MANIFESTS+'" --silent --disable-interactivity --scope user --verbose-logs'
+          $il=Join-Path $env:RUNNER_TEMP 'reverseforge-inno.log'
+          $cmd='install --manifest "'+$env:RF_MANIFESTS+'" --silent --disable-interactivity --scope user --verbose-logs --log "'+$il+'"'
           $p=Start-Process -FilePath $env:WINGET_EXE -ArgumentList $cmd -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
           if(!$p.WaitForExit(120000)){
+            Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'winget|ReverseForge|smartscreen' } | Select-Object Name,ProcessId,ParentProcessId,CommandLine | Format-List
+            if(Test-Path $il){Get-Content $il -Tail 35}else{Write-Host 'No Inno Setup log was created.'}
+            $di=Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir'
+            $dl=Get-ChildItem $di -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if($dl){Get-Content $dl.FullName -Tail 50}
             if(Test-Path $out){Get-Content $out -TotalCount 30}
             if(Test-Path $err){Get-Content $err -Tail 25}
             $p.Kill();throw 'WinGet install timed out'
