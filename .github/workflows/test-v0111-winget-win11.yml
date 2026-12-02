@@ -1,0 +1,130 @@
+name: Verify ReverseForge WinGet on Windows 11 ARM
+on:
+  push:
+    branches: [test/v0111-public-installer]
+    paths: [.github/workflows/test-v0111-winget-win11.yml]
+permissions: {}
+jobs:
+  winget-install:
+    runs-on: windows-11-arm
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check or initialize WinGet on the disposable VM
+        run: |
+          $ErrorActionPreference='Stop'
+          $current=Get-Command winget.exe -ErrorAction SilentlyContinue
+          $ver=if($current){ ((& $current.Source --version) -replace '^v','').Trim() }else{'0.0.0'}
+          if([version]$ver -lt [version]'1.28.0'){
+            $base='https://github.com/microsoft/winget-cli/releases/download/v1.29.380'
+            $bundle=Join-Path $env:RUNNER_TEMP 'Winget-current.msixbundle'
+            $depsZip=Join-Path $env:RUNNER_TEMP 'Winget-deps.zip'
+            $depsDir=Join-Path $env:RUNNER_TEMP 'Winget-deps'
+            Invoke-WebRequest "$base/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle" -OutFile $bundle
+            Invoke-WebRequest "$base/DesktopAppInstaller_Dependencies.zip" -OutFile $depsZip
+            if((Get-FileHash $bundle).Hash -ne '65dea9c01ce08ee7b763366b27c0e651f97db857c11ca9b9c301826c10092f2e'){throw 'Microsoft App Installer SHA-256 mismatch'}
+            if((Get-FileHash $depsZip).Hash -ne 'ba875afe9d190f61218985ac0292a99d1db710bf93e13c68944ca9d89f0d82d1'){throw 'WinGet dependencies SHA-256 mismatch'}
+            Expand-Archive -LiteralPath $depsZip -DestinationPath $depsDir
+            $deps=@(Get-ChildItem $depsDir -Recurse -File | Where-Object {$_.Extension -in @('.appx','.msix') -and $_.FullName -match '(?i)([\\_.-]arm64[\\_.-]|[\\_.-]neutral[\\_.-])'} | ForEach-Object FullName)
+            if (!$deps.Count) { throw 'Expected ARM64 dependencies not found in the official ZIP' }
+            Add-AppxPackage -Path $bundle -DependencyPath $deps -ErrorAction Stop
+            $env:Path += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
+          }
+          $exe=(Get-Command winget.exe -ErrorAction SilentlyContinue).Source
+          if(!$exe){$pkg=Get-AppxPackage -Name Microsoft.DesktopAppInstaller | Select-Object -First 1; if($pkg){$exe=Join-Path $pkg.InstallLocation 'winget.exe'}}
+          if(!$exe -or !(Test-Path $exe)){throw 'WinGet not available on the runner'}
+          & $exe --version
+          if($LASTEXITCODE){throw 'WinGet startup failed'}
+          $installedVersion=(((& $exe --version) -replace '^v','').Trim())
+          if([version]$installedVersion -lt [version]'1.28.0'){throw "Runner WinGet was not upgraded: $installedVersion"}
+          "WINGET_EXE=$exe" >> $env:GITHUB_ENV
+      - name: Write and validate the exact WinGet manifests
+        run: |
+          $ErrorActionPreference='Stop'
+          $folder=Join-Path $env:RUNNER_TEMP 'winget-v0111'
+          $null=New-Item -ItemType Directory $folder
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
+          
+          PackageIdentifier: ReverseForge.ReverseForge
+          PackageVersion: 0.11.1
+          DefaultLocale: en-US
+          ManifestType: version
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -LiteralPath (Join-Path $folder 'ReverseForge.ReverseForge.yaml') -Encoding utf8
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+          
+          PackageIdentifier: ReverseForge.ReverseForge
+          PackageVersion: 0.11.1
+          InstallerType: inno
+          Scope: user
+          Installers:
+          - Architecture: x64
+            InstallerUrl: https://github.com/johnathanwbranson-commits/ReverseForge/releases/download/v0.11.1/ReverseForge-Setup-0.11.1-x64.exe
+            InstallerSha256: 67B5BFBDCC6EBFE94D44228A60B2C4FABEFDE7242C2DFFF153860A76225A373D
+            AppsAndFeaturesEntries:
+            - DisplayName: ReverseForge
+              Publisher: ReverseForge contributors
+              ProductCode: '{D3944EBC-A17D-4E97-A61B-8457798B6722}_is1'
+          ManifestType: installer
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -LiteralPath (Join-Path $folder 'ReverseForge.ReverseForge.installer.yaml') -Encoding utf8
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+          
+          PackageIdentifier: ReverseForge.ReverseForge
+          PackageVersion: 0.11.1
+          PackageLocale: en-US
+          Publisher: ReverseForge contributors
+          PublisherUrl: https://github.com/johnathanwbranson-commits/ReverseForge
+          PackageName: ReverseForge
+          PackageUrl: https://github.com/johnathanwbranson-commits/ReverseForge
+          License: MIT
+          LicenseUrl: https://github.com/johnathanwbranson-commits/ReverseForge/blob/main/LICENSE
+          ShortDescription: Desktop frontend for REA and software analysis handoffs for coding agents.
+          Description: ReverseForge coordinates selected REA workflows and supporting analysis engines in a Windows desktop application. External engines require separate setup.
+          Tags:
+          - reverse-engineering
+          - binary-analysis
+          - developer-tools
+          - ghidra
+          - coding-agents
+          ReleaseNotesUrl: https://github.com/johnathanwbranson-commits/ReverseForge/releases/tag/v0.11.1
+          ManifestType: defaultLocale
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -LiteralPath (Join-Path $folder 'ReverseForge.ReverseForge.locale.en-US.yaml') -Encoding utf8
+          & $env:WINGET_EXE validate --manifest $folder
+          if($LASTEXITCODE){throw "WinGet manifest validation failed: $LASTEXITCODE"}
+          "RF_MANIFESTS=$folder" >> $env:GITHUB_ENV
+      - name: Enable local manifests on the disposable runner
+        timeout-minutes: 2
+        run: |
+          $ErrorActionPreference='Stop'
+          & $env:WINGET_EXE settings --enable LocalManifestFiles
+          if($LASTEXITCODE){throw "Cannot enable local manifests on test VM: $LASTEXITCODE"}
+      - name: Install through WinGet and check the installed version
+        timeout-minutes: 4
+        run: |
+          $ErrorActionPreference='Stop'
+          # The test uses a local manifest and needs no Microsoft Store source.
+          & $env:WINGET_EXE source remove --name msstore --disable-interactivity
+          $out=Join-Path $env:RUNNER_TEMP 'winget-install.txt'
+          $err=Join-Path $env:RUNNER_TEMP 'winget-error.txt'
+          $cmd='install --manifest "'+$env:RF_MANIFESTS+'" --silent --disable-interactivity --scope user --architecture x64 --verbose-logs'
+          $p=Start-Process -FilePath $env:WINGET_EXE -ArgumentList $cmd -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
+          if(!$p.WaitForExit(120000)){
+            if(Test-Path $out){Get-Content $out -TotalCount 30}
+            if(Test-Path $err){Get-Content $err -Tail 25}
+            $p.Kill();throw 'WinGet install timed out'
+          }
+          if(Test-Path $out){Get-Content $out -TotalCount 30}
+          if(Test-Path $err){Get-Content $err -Tail 25}
+          if($p.ExitCode){throw "WinGet installation failed: $($p.ExitCode)"}
+          $app=Join-Path $env:LOCALAPPDATA 'Programs\ReverseForge'
+          $key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{D3944EBC-A17D-4E97-A61B-8457798B6722}_is1'
+          $record=Get-ItemProperty $key
+          if($record.DisplayVersion -ne '0.11.1' -or !(Test-Path (Join-Path $app 'ReverseForge.exe'))){throw 'WinGet installed files/version mismatch'}
+          Write-Host 'WinGet local-manifest installation verified: per-user ReverseForge 0.11.1.'
