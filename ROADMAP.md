@@ -1,24 +1,45 @@
 # ReverseForge roadmap
 
-This is a public development direction, not a delivery schedule.
+This is a milestone-based public development direction, not a delivery schedule. Releases require passing tests and reviewed packages.
 
-## Available in v0.9.0
-- REA-powered desktop analysis and editable development handoffs for native Windows PE binaries.
-- Ghidra procedure and direct-call inventories, string cross-references, related binary and Windows resource analysis.
-- Concurrent independent inspections, resource budgets, verified caches, optional related DLL deep analysis.
-- Individual Android/firmware tools, local logs, sample comparison and guided dependency setup.
+## Current stable: v0.10.0 — Adaptive Web Intelligence
 
-## Next priorities
-- [ ] Measure cold and cached performance on representative small and large authorized applications.
-- [ ] Validate complete dependency installation on a clean Windows machine.
-- [ ] Demonstrate an independent archive-manager implementation from an evidence handoff; publish acceptance tests and gaps.
-- [ ] Improve classification precision, semantic function labels and UI event-to-function mapping.
-- [ ] Add richer evidence-linked behavior experiments and incremental investigation.
-- [ ] Improve cache management, cancellation testing and packaging automation.
+- Native PE analysis and editable REA-powered development handoffs; optional Ghidra procedure, direct-call and string inventories, resource and related-binary inspection.
+- Individual Android and firmware analysis workflows, parallel inspection, verified caches, budgets, monitoring and cancellation.
+- Automatic, interactive and combined browser analysis; responsive snapshots, adaptive JavaScript budgets, graphics/gesture observation, optional visual and runtime coverage, anonymous storage shapes and WASM inspection.
+- Evidence-linked feature candidates, structured ZIP handoffs, persistent preferences, first-run readiness, Windows installer and portable ZIP.
+- Organized source packages, tests, stable and development branches, and manual release preparation automation.
 
-## Later exploration
-- [ ] Broader REA workflow coverage and native/Android/firmware handoff formats.
-- [ ] Better accessibility and diagnostics; portable workspace options.
-- [ ] Evaluate structured handoff interchange with coding agents (no automatic upload by default).
+## v0.10.x — Reliability (as needed)
+
+- [ ] Validate installation and dependency repair on a clean Windows machine.
+- [ ] Exercise the cloud release preparation workflow end to end.
+- [ ] Improve setup diagnostics, cancellation and failure recovery as issues are found.
+- [ ] Benchmark cold and cached performance across representative small and large authorized applications.
+
+## v0.11.0 — Deep Application Intelligence (in development)
+
+- [ ] Persistent local investigation projects: preserve evidence sessions, notes, run comparisons and explicit imports without overwriting original results.
+- [ ] Interactive architecture explorer: search functions, inspect incoming/outgoing candidate relationships, trace evidence and navigate saved runs.
+- [ ] Improve semantic labels and application-versus-library attribution, with confidence and unresolved cases visible.
+- [ ] Improve UI event-to-function correlation without claiming unverified causality.
+- [ ] Evidence-linked feature investigation and incremental analysis; validate an independent archive-manager implementation against a native handoff.
+- [ ] Validate large inventories, project persistence, packaged application and regression tests before releasing.
+
+## v0.12.0 — Dynamic Intelligence (planned)
+
+- [ ] Expand authorized native runtime observations: process, file and registry activity, with explicit consent and bounded collection.
+- [ ] Native interface interaction recording and combined static/dynamic evidence.
+- [ ] Improve dynamic relationship confidence, coverage reporting and diagnostics.
+
+## v0.13.0 — Development Bridge (planned)
+
+- [ ] Structured coding-agent interchange, incremental evidence requests and reviewed local exports.
+- [ ] Evidence-linked acceptance-test generation and independent implementation verification.
+- [ ] Compare authorized reference and independently built application behavior; label gaps, not claims of equivalence.
+
+## Release policy
+
+Development takes place on focused branches and develop; main is stable source. Published tags and assets remain immutable. No automatic upload of investigation content; use authorized targets only. Current public release: [v0.10.0](https://github.com/johnathanwbranson-commits/ReverseForge/releases/tag/v0.10.0). See the [release process](docs/release-process.md).
 
 Use [Discussions](https://github.com/johnathanwbranson-commits/ReverseForge/discussions) to propose a use case and [Issues](https://github.com/johnathanwbranson-commits/ReverseForge/issues) for reproducible problems.
