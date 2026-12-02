@@ -40,7 +40,7 @@ jobs:
           $installedVersion=(((& $exe --version) -replace '^v','').Trim())
           if([version]$installedVersion -lt [version]'1.28.0'){throw "Runner WinGet was not upgraded: $installedVersion"}
           "WINGET_EXE=$exe" >> $env:GITHUB_ENV
-      - name: Validate 1.28 manifests and install through WinGet
+      - name: Write and validate the exact WinGet manifests
         run: |
           $ErrorActionPreference='Stop'
           $folder=Join-Path $env:RUNNER_TEMP 'winget-v0111'
@@ -98,10 +98,31 @@ jobs:
           '@ | Set-Content -LiteralPath (Join-Path $folder 'ReverseForge.ReverseForge.locale.en-US.yaml') -Encoding utf8
           & $env:WINGET_EXE validate --manifest $folder
           if($LASTEXITCODE){throw "WinGet manifest validation failed: $LASTEXITCODE"}
+          "RF_MANIFESTS=$folder" >> $env:GITHUB_ENV
+      - name: Enable local manifests on the disposable runner
+        timeout-minutes: 2
+        run: |
+          $ErrorActionPreference='Stop'
           & $env:WINGET_EXE settings --enable LocalManifestFiles
           if($LASTEXITCODE){throw "Cannot enable local manifests on test VM: $LASTEXITCODE"}
-          & $env:WINGET_EXE install --manifest $folder --silent --disable-interactivity
-          if($LASTEXITCODE){throw "WinGet installation failed: $LASTEXITCODE"}
+      - name: Install through WinGet and check the installed version
+        timeout-minutes: 4
+        run: |
+          $ErrorActionPreference='Stop'
+          # The test uses a local manifest and needs no Microsoft Store source.
+          & $env:WINGET_EXE source remove --name msstore --disable-interactivity
+          $out=Join-Path $env:RUNNER_TEMP 'winget-install.txt'
+          $err=Join-Path $env:RUNNER_TEMP 'winget-error.txt'
+          $cmd='install --manifest "'+$env:RF_MANIFESTS+'" --silent --disable-interactivity --scope user --source winget --verbose-logs'
+          $p=Start-Process -FilePath $env:WINGET_EXE -ArgumentList $cmd -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
+          if(!$p.WaitForExit(120000)){
+            if(Test-Path $out){Get-Content $out -Tail 25}
+            if(Test-Path $err){Get-Content $err -Tail 25}
+            $p.Kill();throw 'WinGet install timed out'
+          }
+          if(Test-Path $out){Get-Content $out -Tail 25}
+          if(Test-Path $err){Get-Content $err -Tail 25}
+          if($p.ExitCode){throw "WinGet installation failed: $($p.ExitCode)"}
           $app=Join-Path $env:LOCALAPPDATA 'Programs\ReverseForge'
           $key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{D3944EBC-A17D-4E97-A61B-8457798B6722}_is1'
           $record=Get-ItemProperty $key
